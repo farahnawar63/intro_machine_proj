@@ -1,0 +1,139 @@
+"""Project command-line entry point.
+
+    python main.py cluster --algorithm kmeans [--stage baseline|optimized|both]
+
+Other subcommands are added by their owners as sibling subparsers in ``build_parser``.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import sys
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent
+
+
+def load_config(path: str | Path = "config.yaml") -> dict:
+    path = Path(path)
+    path = path if path.is_absolute() else REPO_ROOT / path
+    with open(path, encoding="utf-8") as fh:
+        return yaml.safe_load(fh) or {}
+
+
+# --------------------------------------------------------------------------- #
+# Clustering (owner: Omar)
+# --------------------------------------------------------------------------- #
+# algorithm -> stage -> "module:function". Every stage function has the signature
+# fn(X, cfg, features_used=...) -> {"model", "labels" (one per row of X), "row", ...}.
+# Adding an algorithm/stage = adding an entry here; modules are imported lazily.
+CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
+    "kmeans": {"baseline": "src.clustering.kmeans_model:run_kmeans_baseline"},
+}
+CLUSTER_STAGES = {"baseline": ["baseline"], "optimized": ["optimized"], "both": ["baseline", "optimized"]}
+CONTRACT_MODULES = ("src.features.clustering_features", "src.preprocessing.clustering_preprocessing")
+
+
+def _resolve(spec: str):
+    module_name, func_name = spec.split(":")
+    return getattr(importlib.import_module(module_name), func_name)
+
+
+def run_cluster(args: argparse.Namespace) -> int:
+    algorithms = list(CLUSTER_DISPATCH) if args.algorithm == "all" else [args.algorithm]
+    stages = CLUSTER_STAGES[args.stage]
+    missing = [f"{a}/{s}" for a in algorithms for s in stages if s not in CLUSTER_DISPATCH[a]]
+    if missing:
+        print(f"Not implemented yet: {', '.join(missing)}", file=sys.stderr)
+        return 2
+
+    cfg = load_config(args.config)
+    c = cfg["clustering"]
+
+    # Preprocessing contract (owner: Mariam) is imported lazily so the rest of the
+    # CLI works before it is merged.
+    try:
+        from src.features.clustering_features import get_cluster_features
+        from src.preprocessing.clustering_preprocessing import (
+            build_clustering_preprocessor,
+            load_clustering_frame,
+            save_preprocessor,
+        )
+    except ModuleNotFoundError as exc:
+        if exc.name not in CONTRACT_MODULES:
+            raise
+        print(f"BLOCKED: preprocessing contract not available ({exc.name}). "
+              "The real-data clustering run needs Mariam's merged preprocessing.", file=sys.stderr)
+        return 2
+
+    import pandas as pd
+
+    from src.clustering.kmeans_model import profile_clusters, save_posthoc_cancel_rate
+    from src.clustering.plots import plot_pca_2d
+    from src.evaluation.clustering_metrics import append_results, as_dense, resolve_path
+
+    out_dir = resolve_path(c["output_dir"])
+    art_dir = resolve_path(c["artifact_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    features = get_cluster_features()
+    numeric, categorical = list(features["numeric"]), list(features["categorical"])
+    features_used = numeric + categorical
+
+    df, info = load_clustering_frame()
+    print(f"Clustering frame: rows_before={info.get('rows_before')} rows_after={info.get('rows_after')} "
+          f"columns={df.shape[1]} (numeric={len(numeric)}, categorical={len(categorical)})")
+
+    preprocessor = build_clustering_preprocessor()
+    X = as_dense(preprocessor.fit_transform(df))
+    if X.shape[0] != len(df):
+        raise RuntimeError(f"Preprocessed X has {X.shape[0]} rows but df has {len(df)}")
+    save_preprocessor(preprocessor, art_dir / "clustering_preprocessor.joblib")
+    print(f"Feature matrix X: {X.shape[0]} rows x {X.shape[1]} columns; "
+          f"preprocessor saved to {art_dir / 'clustering_preprocessor.joblib'}")
+
+    rows = []
+    for algorithm in algorithms:
+        for stage in stages:
+            tag = f"{algorithm}_{stage}"
+            print(f"Running {tag} ...")
+            result = _resolve(CLUSTER_DISPATCH[algorithm][stage])(X, cfg, features_used=features_used)
+            labels = result["labels"]
+            rows.append(result["row"])
+            profile_clusters(df, labels, tag, numeric, categorical, output_dir=out_dir)
+            save_posthoc_cancel_rate(labels, info["posthoc"], tag, output_dir=out_dir)
+            plot_pca_2d(X, labels, out_dir / "figures" / f"pca_{tag}.png",
+                        sample=c["pca_sample"], seed=c["seed"],
+                        title=f"{algorithm} {stage} clusters (k={result['row']['n_clusters']})")
+
+    append_results(rows, out_dir / "results_clustering.csv")
+    summary = pd.DataFrame(rows).drop(columns=["features_used"])
+    with pd.option_context("display.width", 200, "display.max_columns", None):
+        print("\nSummary (this run):")
+        print(summary.to_string(index=False))
+    print(f"\nOutputs written to {out_dir}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="CSE382 City Hotel project")
+    parser.add_argument("--config", default="config.yaml", help="path to config.yaml")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_cluster = sub.add_parser("cluster", help="run clustering models")
+    p_cluster.add_argument("--algorithm", required=True, choices=[*CLUSTER_DISPATCH, "all"])
+    p_cluster.add_argument("--stage", default="baseline", choices=list(CLUSTER_STAGES))
+    p_cluster.set_defaults(func=run_cluster)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,21 @@
+clustering:
+  seed: 42
+  k_baseline: 5
+  silhouette_sample: 10000
+  pca_sample: 20000
+  output_dir: outputs/clustering
+  artifact_dir: artifacts/clustering
+  selection:
+    primary: silhouette
+    secondary: davies_bouldin
+  kmeans:
+    k: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    n_init: [10, 20]
+  gmm:
+    n_components: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    covariance_type: [full, tied, diag, spherical]
+  agglomerative:
+    n_clusters: [2, 3, 4, 5, 6, 7, 8]
+    linkage: [ward, average, complete]
+    sample_size: 8000
+    dendrogram_sample: 2000
