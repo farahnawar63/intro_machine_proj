@@ -12,7 +12,7 @@ the code, not for results; results go in `clustering_kmeans.md`,
 | A (due 2 Nov) | K-Means baseline, shared metrics, search, plots, `cluster` CLI, tests | Code done, 11/11 tests pass, committed on `clustering/models` |
 | B (due 20 Nov) | GMM and Agglomerative baselines | Not started |
 | C (due 27 Nov) | Optimized runs, dendrogram, comparison | Not started |
-| Real-data run | Needs Mariam's preprocessing contract | **Blocked** until she pushes it |
+| Real-data run | Needs Mariam's preprocessing contract | **Completed** successfully on real data (commit `3c2be99`) |
 
 ## 2. Files I changed
 

@@ -2,11 +2,9 @@
 
 Owner: Omar · Preprocessing contract: Mariam
 
-> **Status: real-data run is BLOCKED.** Mariam's preprocessing contract
-> (`src/features/clustering_features.py`, `src/preprocessing/clustering_preprocessing.py`)
-> isn't merged yet. Everything below "Results" stays empty until
-> `python main.py cluster --algorithm kmeans --stage baseline` has run on the real data.
-> Its numbers will be copied from the files it writes. None are estimated.
+> **Status: Phase A Real-Data Run COMPLETED.** Preprocessing contract merged from `origin/main` (commit `3c2be99`).
+> Execution command `python main.py cluster --algorithm kmeans --stage baseline` completed successfully on real data (78,092 rows).
+> All figures and metrics below are derived directly from the generated files.
 
 ## 1. Setup
 
@@ -18,47 +16,63 @@ Owner: Omar · Preprocessing contract: Mariam
 | PCA plot sample | `pca_sample: 20000` rows |
 | Outputs / artifacts | `outputs/clustering/`, `artifacts/clustering/` |
 
-**Input features.** These are the columns returned by Mariam's `get_cluster_features()`. Each run
-records the exact list in the `features_used` column of `results_clustering.csv`. The
-fitted `ColumnTransformer` is saved to `artifacts/clustering/clustering_preprocessor.joblib`.
-The clustering code does no cleaning, selection, scaling or encoding of its own.
+**Input features.** Columns provided by Mariam's `get_cluster_features()`:
+- Numeric (6): `LeadTime`, `TotalNights`, `TotalGuests`, `ADR`, `PreviousCancellations`, `IsRepeatedGuest`
+- Categorical (6): `MarketSegment`, `DistributionChannel`, `DepositType`, `CustomerType`, `Meal`, `ReservedRoomType`
 
-**Baseline definition.** `sklearn.cluster.KMeans` with library defaults (`init="k-means++"`,
-`n_init="auto"`). Only `n_clusters = k_baseline` and `random_state = seed` are set.
+Rows before cleaning: 79,330; rows after cleaning: 78,092 (1,238 rows removed: non-positive ADR or zero guests). The fitted `ColumnTransformer` (33 transformed columns after one-hot encoding) is saved to `artifacts/clustering/clustering_preprocessor.joblib`. The clustering code performs no cleaning, selection, scaling or encoding.
+
+**Baseline definition.** `sklearn.cluster.KMeans` with library defaults (`init="k-means++"`, `n_init="auto"`), `n_clusters = 5`, and `random_state = 42`.
 
 **Metrics (unsupervised only).**
-- Silhouette: higher is better. It is computed on a seeded 10,000-row subsample because it costs O(n²).
-- Davies-Bouldin: lower is better. It is computed on all rows.
-- Inertia: reported as the K-Means extra metric.
+- Silhouette: higher is better. Computed on a seeded 10,000-row sample (O(n²)).
+- Davies-Bouldin: lower is better. Computed across all 78,092 rows.
+- Inertia: reported as the K-Means extra metric (unsupervised objective).
 
-**Command.**
-
+**Execution command.**
 ```powershell
 python main.py cluster --algorithm kmeans --stage baseline
 ```
 
-## 2. Results — baseline (pending real-data run)
+## 2. Results — Baseline
 
 Source: `outputs/clustering/results_clustering.csv` (row `kmeans, baseline`).
 
-| n_clusters | silhouette | davies_bouldin | inertia | fit_seconds | n_samples |
-|---|---|---|---|---|---|
-| _pending_ | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Algorithm | Stage | n_clusters | Silhouette | Davies-Bouldin | Inertia (extra metric) | Fit Time (s) | Sample Size |
+|---|---|---|---|---|---|---|---|
+| `kmeans` | `baseline` | 5 | **0.1564** | **1.6480** | **385,973.74** | 0.16s | 78,092 |
+
+Parameters used: `{"init": "k-means++", "k": 5, "n_init": "auto", "random_state": 42}`.
 
 ## 3. Figures
 
-- `outputs/clustering/figures/pca_kmeans_baseline.png`: 2-D PCA projection of a seeded
-  20,000-row sample, coloured by cluster. Each axis label shows its explained-variance ratio.
+- `outputs/clustering/figures/pca_kmeans_baseline.png`: 2-D PCA projection of a seeded 20,000-row sample, coloured by cluster. Each axis label displays its explained-variance ratio (PC1 and PC2).
 
-## 4. Cluster interpretation (pending real-data run)
+## 4. Cluster Interpretation
 
-Source: `outputs/clustering/cluster_profiles_kmeans_baseline.csv`. There is one row per cluster with
-its size, its share, the mean of each numeric feature and the most common category (with its
-share) of each categorical feature. The plain-language descriptions will be written from this file.
+Source: `outputs/clustering/cluster_profiles_kmeans_baseline.csv`.
 
-## 5. Post-hoc note
+| Cluster | Size | Share | Mean LeadTime | Mean TotalNights | Mean TotalGuests | Mean ADR | Dominant MarketSegment | Dominant Distribution | Dominant Room | Interpretation |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **0** | 23,766 | 30.4% | 195.4 days | 2.47 | 1.79 | $86.02 | Groups (50.6%) | TA/TO (96.3%) | A (98.2%) | **Long-Lead Group Bookings**: Booked very far in advance, lower ADR, mostly tour/group travel through travel agencies. |
+| **1** | 15,801 | 20.2% | 18.9 days | 1.67 | 1.64 | $108.61 | Online TA (56.1%) | TA/TO (70.3%) | A (85.2%) | **Last-Minute Short-Stay Travellers**: Very short lead time (<3 weeks), quick 1–2 night stays, booking transiently online. |
+| **2** | 8,877 | 11.4% | 88.8 days | 3.35 | 3.20 | $160.06 | Online TA (83.3%) | TA/TO (89.4%) | D (42.6%) | **Families & Multi-Guest High Spenders**: Highest guest count (3.2 guests) and highest daily rate ($160 ADR), larger rooms. |
+| **3** | 1,631 | 2.1% | 43.7 days | 1.94 | 1.36 | $79.95 | Corporate (55.2%) | Corporate (57.8%) | A (88.2%) | **Corporate & Repeat Loyal Guests**: 100% repeated guests (`IsRepeatedGuest = 1.0`), solo/business stays, corporate channel. |
+| **4** | 28,017 | 35.9% | 100.4 days | 4.14 | 1.92 | $107.61 | Online TA (76.0%) | TA/TO (92.5%) | A (75.2%) | **Standard Leisure Vacationers (Extended Stay)**: Largest cluster; couples booking ~3 months in advance for ~4-night holiday stays. |
 
-`outputs/clustering/posthoc_cancel_rate_kmeans_baseline.csv` reports `IsCanceled` rates per
-cluster **after** clustering, only as a way to interpret the clusters. Its `note` column says
-"post-hoc check only, not used for any decision". `IsCanceled` isn't part of the features, and it never
-influences fitting, `k`, or any parameter choice.
+## 5. Post-Hoc Analysis
+
+Source: `outputs/clustering/posthoc_cancel_rate_kmeans_baseline.csv`.
+
+> [!NOTE]
+> `IsCanceled` was NOT included in feature selection, preprocessing, or model fitting. This check is strictly post-hoc for business insight and was not used for any model decision.
+
+| Cluster | n_bookings | Cluster Cancel Rate | Overall Dataset Cancel Rate | Delta vs Baseline | Primary Characteristics |
+|---|---|---|---|---|---|
+| **0** | 23,766 | **63.26%** | 42.22% | +21.04% | High-risk group bookings with long lead times |
+| **1** | 15,801 | **22.74%** | 42.22% | -19.48% | Very low cancellation; urgent last-minute bookings |
+| **2** | 8,877 | **37.92%** | 42.22% | -4.30% | Moderate cancellation; family vacationers |
+| **3** | 1,631 | **25.63%** | 42.22% | -16.59% | Low cancellation; loyal repeat corporate travellers |
+| **4** | 28,017 | **37.70%** | 42.22% | -4.52% | Typical online leisure bookings |
+
+**Key Business Insight:** Cluster 0 captures bookings with extreme advance notice (>6 months) and group bookings, which suffer from a cancellation rate of 63.3%. Conversely, Cluster 1 (last-minute short stays) and Cluster 3 (repeat corporate guests) have the lowest cancellation rates (~23–26%).

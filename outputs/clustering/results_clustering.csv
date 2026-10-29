@@ -1,0 +1,2 @@
+algorithm,stage,n_clusters,params,silhouette,davies_bouldin,extra_metric_name,extra_metric_value,fit_seconds,n_samples,features_used
+kmeans,baseline,5,"{""init"": ""k-means++"", ""k"": 5, ""n_init"": ""auto"", ""random_state"": 42}",0.15639332638482883,1.6480300058390494,inertia,385973.7424348603,0.1639112999982899,78092,LeadTime;TotalNights;TotalGuests;ADR;PreviousCancellations;IsRepeatedGuest;MarketSegment;DistributionChannel;DepositType;CustomerType;Meal;ReservedRoomType
