@@ -10,7 +10,7 @@ the code, not for results; results go in `clustering_kmeans.md`,
 | Phase | Content | Status |
 |---|---|---|
 | A (due 2 Nov) | K-Means baseline, shared metrics, search, plots, `cluster` CLI, tests | Code done, 11/11 tests pass, committed on `clustering/models` |
-| B (due 20 Nov) | GMM and Agglomerative baselines | Not started |
+| B (due 20 Nov) | GMM and Agglomerative baselines | **Completed**: baselines implemented, 18/18 tests pass, real-data runs executed |
 | C (due 27 Nov) | Optimized runs, dendrogram, comparison | Not started |
 | Real-data run | Needs Mariam's preprocessing contract | **Completed** successfully on real data (commit `3c2be99`) |
 
@@ -19,15 +19,20 @@ the code, not for results; results go in `clustering_kmeans.md`,
 | File | New / modified | Purpose |
 |---|---|---|
 | [config.yaml](../config.yaml) | modified (was empty) | `clustering:` block with every setting and search space |
-| [main.py](../main.py) | modified (was empty) | `python main.py cluster ...` command |
+| [main.py](../main.py) | modified (was empty) | `python main.py cluster ...` command with dispatch table |
 | [requirements.txt](../requirements.txt) | modified (was empty) | Pinned packages that the code imports |
 | [src/evaluation/clustering_metrics.py](../src/evaluation/clustering_metrics.py) | new | Scores and the shared results table |
 | [src/tuning/clustering_search.py](../src/tuning/clustering_search.py) | new | Grid search ranked by unsupervised scores |
 | [src/clustering/kmeans_model.py](../src/clustering/kmeans_model.py) | new | K-Means, plus cluster profiles and the post-hoc file (used by all models) |
+| [src/clustering/gmm_model.py](../src/clustering/gmm_model.py) | new | GMM baseline and fitting helpers |
+| [src/clustering/agglomerative_model.py](../src/clustering/agglomerative_model.py) | new | Agglomerative clustering with sampling and centroid assignment |
 | [src/clustering/plots.py](../src/clustering/plots.py) | new | 2-D PCA scatter plot |
 | [tests/test_clustering_infra.py](../tests/test_clustering_infra.py) | new | Tests for metrics, search and the CLI |
 | [tests/test_kmeans_model.py](../tests/test_kmeans_model.py) | new | Tests for K-Means, profiles, post-hoc file and plot |
-| [docs/clustering_kmeans.md](clustering_kmeans.md) | new | K-Means report; results marked *pending* |
+| [tests/test_gmm_model.py](../tests/test_gmm_model.py) | new | Tests for GMM baseline, BIC metric and profiles |
+| [tests/test_agglomerative_model.py](../tests/test_agglomerative_model.py) | new | Tests for Agglomerative sampling, scoring and assignment |
+| [docs/clustering_kmeans.md](clustering_kmeans.md) | new | K-Means report with real data baseline results |
+| [docs/clustering_gmm_agglomerative.md](clustering_gmm_agglomerative.md) | new | GMM & Agglomerative report with real data baseline results |
 
 I made no changes to `src/features`, `src/preprocessing`, `src/data`, `src/regression`,
 `src/classification`, `src/inference`, `src/app` or `app.py`.

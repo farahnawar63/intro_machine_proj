@@ -31,6 +31,8 @@ def load_config(path: str | Path = "config.yaml") -> dict:
 # Adding an algorithm/stage = adding an entry here; modules are imported lazily.
 CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
     "kmeans": {"baseline": "src.clustering.kmeans_model:run_kmeans_baseline"},
+    "gmm": {"baseline": "src.clustering.gmm_model:run_gmm_baseline"},
+    "agglomerative": {"baseline": "src.clustering.agglomerative_model:run_agglomerative_baseline"},
 }
 CLUSTER_STAGES = {"baseline": ["baseline"], "optimized": ["optimized"], "both": ["baseline", "optimized"]}
 CONTRACT_MODULES = ("src.features.clustering_features", "src.preprocessing.clustering_preprocessing")
