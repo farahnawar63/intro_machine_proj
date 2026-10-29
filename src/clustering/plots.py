@@ -3,10 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# pyrefly: ignore[missing-import]
 import matplotlib
 
 matplotlib.use("Agg")  # headless backend: save files, never open windows
+# pyrefly: ignore[missing-import]
 import matplotlib.pyplot as plt  # noqa: E402
+# pyrefly: ignore[missing-import]
 import numpy as np  # noqa: E402
 from sklearn.decomposition import PCA  # noqa: E402
 

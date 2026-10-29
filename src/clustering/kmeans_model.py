@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Mapping, Sequence
 
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans

@@ -17,6 +17,7 @@ import math
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.metrics import davies_bouldin_score, silhouette_score
