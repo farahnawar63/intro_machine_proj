@@ -23,7 +23,8 @@ CFG = {"clustering": {"seed": 42, "k_baseline": 5, "silhouette_sample": 300, "pc
 
 @pytest.fixture(scope="module")
 def data():
-    X, _ = make_blobs(n_samples=800, centers=5, n_features=4, random_state=42)
+    blobs_res = make_blobs(n_samples=800, centers=5, n_features=4, random_state=42)
+    X = np.asarray(blobs_res[0])
     rng = np.random.default_rng(42)
     df = pd.DataFrame(X, columns=["f0", "f1", "f2", "f3"])
     df["cat"] = rng.choice(["A", "B", "C"], size=len(df))

@@ -30,8 +30,8 @@ EXPECTED_SCHEMA = [
 
 @pytest.fixture(scope="module")
 def blobs():
-    X, _ = make_blobs(n_samples=600, centers=4, n_features=5, cluster_std=0.8, random_state=SEED)
-    return X
+    blobs_res = make_blobs(n_samples=600, centers=4, n_features=5, cluster_std=0.8, random_state=SEED)
+    return np.asarray(blobs_res[0])
 
 
 def _row(stage="baseline", k=3, silhouette=0.5):
@@ -111,7 +111,8 @@ def test_cluster_command_end_to_end_with_stub_contract(tmp_path, monkeypatch):
     """Runs `main.py cluster` with a TEST-ONLY stub of Mariam's contract (make_blobs, passthrough)."""
     from sklearn.compose import ColumnTransformer
 
-    X, _ = make_blobs(n_samples=500, centers=3, n_features=3, random_state=SEED)
+    blobs_res = make_blobs(n_samples=500, centers=3, n_features=3, random_state=SEED)
+    X = np.asarray(blobs_res[0])
     df = pd.DataFrame(X, columns=["n0", "n1", "n2"])
     df["c0"] = np.where(X[:, 0] > 0, "x", "y")
     posthoc = pd.DataFrame({"IsCanceled": np.arange(len(df)) % 2}, index=df.index)
