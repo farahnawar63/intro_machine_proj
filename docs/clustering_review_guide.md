@@ -174,7 +174,48 @@ K-Means has 9 × 2 = 18 trials, GMM has 9 × 4 = 36 and Agglomerative has 7 × 3
 - **Dendrogram:** scipy Ward linkage on 2,000 rows, showing only the last 30 merges
   (`truncate_mode="lastp", p=30`).
 
-## 7. Metrics and the selection rule
+## 7. Hyperparameter reference & tuning guide (to visit in Phase C)
+
+This section serves as a comprehensive reference of all hyperparameters across the 3 models, what they do, their trade-offs, and which ones are tuned in our `config.yaml` grid search.
+
+### 7.1 K-Means Hyperparameters (`sklearn.cluster.KMeans`)
+
+| Hyperparameter | Config Grid (Phase C) | Library Default | Definition & Tuning Impact |
+|---|---|---|---|
+| **`k` (`n_clusters`)** | `[2, 3, 4, 5, 6, 7, 8, 9, 10]` | `8` (we use `k_baseline: 5`) | **The number of centroids / clusters to generate.** The single most critical hyperparameter. Too small blends distinct customer segments together; too large fragments meaningful groups and overfits noise. Evaluated in Phase C via Silhouette score and the Elbow method on Inertia. |
+| **`n_init`** | `[10, 20]` | `"auto"` (typically 10) | **Number of independent initial centroid seedings.** K-Means is sensitive to initial centroid placement and can converge to local minima. Setting higher `n_init` (e.g., 20) runs the entire algorithm 20 times with different starting seeds and retains the run with the lowest within-cluster sum of squares (inertia), providing more stable results at the cost of linear compute time. |
+| **`init`** | `"k-means++"` | `"k-means++"` | **Centroid initialization method.** `"k-means++"` selects initial seeds with probability proportional to the squared distance to existing seeds, drastically speeding up convergence and avoiding bad local traps compared to `"random"`. |
+| **`max_iter`** | `300` | `300` | **Maximum iterations per single run.** K-Means stops either when cluster assignments stop changing (tolerance reached) or when `max_iter` is hit. 300 is standard and sufficient for convergence on normalized tabular data. |
+| **`tol`** | `1e-4` | `1e-4` | **Convergence tolerance.** Relative change in the Frobenius norm of cluster centers to declare convergence before reaching `max_iter`. |
+| **`algorithm`** | `"lloyd"` | `"lloyd"` | **Optimization engine.** `"lloyd"` is standard EM K-Means. `"elkan"` uses the triangle inequality for accelerated distances on dense, well-separated data with moderate dimensions. |
+
+---
+
+### 7.2 Gaussian Mixture Model (GMM) Hyperparameters (`sklearn.mixture.GaussianMixture`)
+
+| Hyperparameter | Config Grid (Phase C) | Library Default | Definition & Tuning Impact |
+|---|---|---|---|
+| **`n_components`** | `[2, 3, 4, 5, 6, 7, 8, 9, 10]` | `1` (we use `k_baseline: 5`) | **Number of mixture Gaussian components (clusters).** Analogous to `k` in K-Means, but represents overlapping probability distributions. Chosen using Silhouette score, accompanied by Bayesian Information Criterion (BIC) and Akaike Information Criterion (AIC) to penalize over-parameterization. |
+| **`covariance_type`** | `["full", "tied", "diag", "spherical"]` | `"full"` | **Geometric shape & orientation constraints on Gaussian ellipsoids:**<br>• `"full"`: Each component has an independent general covariance matrix. Maximum flexibility (can model any elongated/tilted cluster shape and cross-feature correlations), but has $O(k \cdot d^2)$ parameters and highest overfitting/singularity risk.<br>• `"tied"`: All $k$ components share the identical covariance matrix (same shape and orientation across space, different centers). Useful when clusters share physical variance patterns.<br>• `"diag"`: Each component has its own diagonal covariance matrix. Ellipses are axis-aligned, assuming conditional independence among features given the cluster ($O(k \cdot d)$ parameters). Fast and robust against high dimensionality.<br>• `"spherical"`: Each component is spherical with its own single variance scalar ($O(k)$ parameters). Behaves closest to soft-assignment K-Means. |
+| **`init_params`** | `"kmeans"` | `"kmeans"` | **Method used to initialize component weights, means, and precisions.** `"kmeans"` clusters first to find good seed centers, allowing EM to converge much faster and reach superior log-likelihood than `"random"`. |
+| **`max_iter`** | `100` | `100` | **Maximum iterations for Expectation-Maximization (EM).** The E-step estimates posterior probabilities; the M-step updates component parameters until log-likelihood improvement drops below `tol`. |
+| **`tol`** | `1e-3` | `1e-3` | **EM convergence threshold.** Iterations stop when lower bound average log-likelihood gain falls below `tol`. |
+| **`reg_covar`** | `1e-6` | `1e-6` | **Regularization added to covariance diagonals.** Prevents numerical collapse (covariance matrix becoming singular or non-positive definite) when a component collapses onto few identical data points. |
+
+---
+
+### 7.3 Agglomerative Clustering Hyperparameters (`sklearn.cluster.AgglomerativeClustering`)
+
+| Hyperparameter | Config Grid (Phase C) | Library Default | Definition & Tuning Impact |
+|---|---|---|---|
+| **`n_clusters`** | `[2, 3, 4, 5, 6, 7, 8]` | `2` (we use `k_baseline: 5`) | **Target number of clusters where the hierarchical dendrogram tree is truncated.** |
+| **`linkage`** | `["ward", "average", "complete"]` | `"ward"` | **Inter-cluster distance criterion that dictates how clusters merge:**<br>• `"ward"`: Minimizes the total within-cluster variance increase at each merge step. Tends to produce compact, balanced, spherical clusters (mathematically aligned with the K-Means objective). Requires Euclidean distance.<br>• `"average"`: Measures the average pairwise distance between all observations across the two clusters. Robust to outliers and handles varying cluster shapes and sizes.<br>• `"complete"` (maximum linkage): Measures the maximum pairwise distance between all observations in the two clusters. Produces compact clusters with bounded diameters, but sensitive to extreme outliers.<br>• `"single"` (minimum linkage, not in grid): Measures the minimum pairwise distance. Prone to the "chaining phenomenon" (forming thin strings of merged points). |
+| **`metric`** | `"euclidean"` | `"euclidean"` | **Distance metric between observations.** For `"ward"`, only `"euclidean"` is mathematically valid. For `"average"` or `"complete"`, alternative metrics like `"manhattan"` ($L_1$) or `"cosine"` can be used. |
+| **`sample_size`** | `8000` | None (all rows) | **Subsample size for hierarchical fitting.** Because Agglomerative clustering requires pairwise distance matrices ($O(n^2)$ memory and $O(n^3)$ compute), running on all 78k rows would demand ~25 GB RAM. Fitting on a seeded representative sample of 8,000 rows requires ~0.26 GB and allows fast, reproducible evaluation, with remaining rows mapped to nearest centroids. |
+
+---
+
+## 8. Metrics and the selection rule
 
 | Metric | Range | Better | Notes |
 |---|---|---|---|
@@ -186,7 +227,7 @@ K-Means has 9 × 2 = 18 trials, GMM has 9 × 4 = 36 and Agglomerative has 7 × 3
 Both silhouette and Davies-Bouldin are `NaN` when a labelling has fewer than 2 clusters.
 NaN trials are ranked last.
 
-## 8. Function walk-through
+## 9. Function walk-through
 
 ### [clustering_metrics.py](../src/evaluation/clustering_metrics.py)
 - **`internal_scores(X, labels, seed, sample_size)`:** returns `{silhouette, davies_bouldin}`.
@@ -244,7 +285,7 @@ NaN trials are ranked last.
 - **`build_parser()` / `main(argv)`:** argparse setup. Other teammates add their own sibling
   subcommands here.
 
-## 9. Output files
+## 10. Output files
 
 Each output name contains a tag, `<algorithm>_<stage>` (e.g. `kmeans_baseline`).
 
@@ -258,7 +299,7 @@ Each output name contains a tag, `<algorithm>_<stage>` (e.g. `kmeans_baseline`).
 | `outputs/clustering/best_config_<algorithm>.json` | Phase C | Best params, scores, rule, search space |
 | `artifacts/clustering/clustering_preprocessor.joblib` | every run | Fitted preprocessor (not committed) |
 
-## 10. Tests (synthetic data only)
+## 11. Tests (synthetic data only)
 
 | Test | Checks |
 |---|---|
@@ -274,7 +315,7 @@ Each output name contains a tag, `<algorithm>_<stage>` (e.g. `kmeans_baseline`).
 | `test_posthoc_file_has_note` | Note column present; rates between 0 and 1 |
 | `test_plot_pca_2d_writes_png` | PNG file created |
 
-## 11. Leakage safeguards
+## 12. Leakage safeguards
 - **Features:** the clustering features are exactly Mariam's `get_cluster_features()`, and the
   list is recorded in every results row.
 - **No labels in model code:** no supervised label is passed to any metric, search or model
@@ -282,7 +323,7 @@ Each output name contains a tag, `<algorithm>_<stage>` (e.g. `kmeans_baseline`).
   `save_posthoc_cancel_rate`, after clustering.
 - **Parameter choice:** parameters are chosen by silhouette and Davies-Bouldin only.
 
-## 12. Decisions to review
+## 13. Decisions to review
 1. **Extra arguments beyond the spec:**
    - `grid_search` takes `extra_fn` and `output_dir`, both keyword-only.
    - `run_kmeans_baseline` takes an optional `features_used`.
