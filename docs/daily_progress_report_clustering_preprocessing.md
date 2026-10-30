@@ -46,6 +46,11 @@ Today, our team successfully built, integrated, tested, and validated the comple
   - *High-Cardinality IDs*: `Country`, `Agent`, `Company`.
   - *Redundant / Excluded*: `PreviousBookingsNotCanceled` (redundant with `IsRepeatedGuest`), arrival date components.
 
+#### Critical Feature Discussion: `DepositType` & Outcome-Encoding Sensitivity Check
+In our temporal leakage audit, `DepositType` is retained because deposit policies are contracted at the exact moment of booking (satisfying the point-of-booking rule). However, our post-hoc evaluation revealed that Agglomerative Cluster #2 (4,615 bookings) exhibited a 99.98% cancellation rate, driven almost entirely by the interaction of non-refundable deposits (`DepositType = "Non Refund"`) and prior cancellations.
+
+While not strict target leakage by timing definition, this raises the valid question of whether `DepositType` effectively "encodes a final outcome" (as non-refundable terms in this dataset were overwhelmingly assigned to group tour blocks that subsequently cancelled). We retained `DepositType` in the Phase A/B baselines to document its behavioral segmentation impact, but to rigorously test whether customer segmentation remains meaningful without this outcome-correlated proxy, we will evaluate clustering without `DepositType` in Milestone 2 as a sensitivity check.
+
 ### 2.2 Data Cleaning & Transformation Pipeline
 - **Row-Level Cleaning**:
   - Missing text padded spaces stripped, `"NULL"` mapped to `NaN`.
@@ -82,7 +87,7 @@ A dedicated high-resolution comparison figure was generated at:
 - **Middle Row (ADR)**: Raw ADR contained negative/zero values (\$0 and -\$6.88) and extreme spikes up to \$5,400. Filtering non-positive values, clipping at \$228.35 (99th percentile), and applying log-scaling transformed it into a balanced, symmetric distribution suitable for distance metrics.
 - **Bottom Row (2D PCA Geometry)**: 
   - *Raw Numerics PCA (left)*: Dominated almost entirely by the raw scale of `LeadTime` ($90.2\%$ variance on PC1), flattening all other features into an uninformative line.
-  - *Preprocessed Space PCA (right)*: Displays a balanced, multidimensional geometry with distinct clusters and density structures spread across both principal components ($17.9\%$ PC1, $14.1\%$ PC2).
+  - *Preprocessed Space PCA (right)*: Displays a normalized multidimensional geometry with interpretable customer segments and overlapping boundaries spread across both principal components ($17.9\%$ PC1, $14.1\%$ PC2). The silhouette scores (0.12–0.16) indicate that clusters naturally overlap rather than forming isolated, strictly separated islands.
 
 ---
 
@@ -120,11 +125,14 @@ All three algorithms were executed on the real preprocessed dataset ($N = 78,092
 ### 5.1 Comparative Performance Summary
 *Source: `outputs/clustering/results_clustering.csv`*
 
-| Algorithm | Stage | $k$ | Silhouette Score (↑) | Davies-Bouldin Index (↓) | Extra Metric Name | Extra Metric Value | Fit Time | Evaluation Sample |
+| Algorithm | Stage | $k$ | Silhouette Score (↑) | Davies-Bouldin Index (↓) | Extra Metric Name | Extra Metric Value | Fit Time | Evaluation Sample (Silhouette / Davies-Bouldin) |
 |---|---|---|---|---|---|---|---|---|
-| **K-Means** | baseline | 5 | **0.1564** | **1.6480** | `inertia` | 385,973.74 | **0.16s** | 78,092 (full) |
-| **Agglomerative** | baseline | 5 | **0.1487** | **1.6714** | `sample_size` | 8,000.0 | **2.33s** | 8,000 sample |
-| **GMM** | baseline | 5 | **0.1239** | **1.9392** | `bic` | -16,994,321.23 | **3.36s** | 78,092 (full) |
+| **K-Means** | baseline | 5 | **0.1564** | **1.6480** | `inertia` | 385,973.74 | **0.16s** | 10,000 sample / 78,092 full |
+| **Agglomerative** | baseline | 5 | **0.1487** | **1.6714** | `sample_size` | 8,000.0 | **2.33s** | 8,000 sample / 8,000 sample |
+| **GMM** | baseline | 5 | **0.1239** | **1.9392** | `bic` | -16,994,321.23 | **3.36s** | 10,000 sample / 78,092 full |
+
+> [!NOTE]
+> **Evaluation Sampling Note**: For K-Means and GMM, the Silhouette score is evaluated on a seeded 10,000-row subsample to prevent quadratic $O(n^2)$ memory bottlenecks, while the Davies-Bouldin index is computed on the full 78,092 rows. For Agglomerative Clustering, both metrics are computed strictly on the 8,000-row fitted sample (with the remaining 70,092 rows assigned to nearest centroids for profiling). Direct cross-algorithm score comparisons are approximate for this reason.
 
 **Observations**:
 - **K-Means** achieved the highest Silhouette score (0.1564) and best Davies-Bouldin index (1.6480), executing in just 0.16 seconds.
@@ -137,26 +145,26 @@ All three algorithms were executed on the real preprocessed dataset ($N = 78,092
 
 ### 6.1 K-Means Baseline Segments ($k=5$)
 *PCA Figure: `outputs/clustering/figures/pca_kmeans_baseline.png`*
-1. **Cluster 0 (30.4%, $n=23,766$) — Long-Lead Group & Tour Bookers**: Booked ~195 days in advance through travel agencies, lower ADR (\$86.02), standard Room A.
-2. **Cluster 1 (20.2%, $n=15,801$) — Last-Minute Short Stays**: Urgent booking (~19 days lead time), 1.67 nights stay, ADR \$108.61, transient online channels.
-3. **Cluster 2 (11.4%, $n=8,877$) — High-Spending Family / Group Stays**: Largest party size (3.20 guests), highest ADR (\$160.06), larger Room Type D.
-4. **Cluster 3 (2.1%, $n=1,631$) — Repeat Corporate Loyalists**: 100% repeated guests (`IsRepeatedGuest = 1.0`), solo business stays (1.36 guests), corporate booking channel.
-5. **Cluster 4 (35.9%, $n=28,017$) — Extended Leisure Vacationers**: Longest stay duration (4.14 nights), couples (1.92 guests), booked ~100 days in advance.
+1. **Cluster 0 (30.4%, $n=23,766$) — [Interpretation: Long-Lead Group & Tour Bookers]**: Booked ~195 days in advance through travel agencies, lower ADR (\$86.02), standard Room A.
+2. **Cluster 1 (20.2%, $n=15,801$) — [Interpretation: Last-Minute Short Stays]**: Urgent booking (~19 days lead time), 1.67 nights stay, ADR \$108.61, transient online channels.
+3. **Cluster 2 (11.4%, $n=8,877$) — [Interpretation: High-Spending Family / Group Stays]**: Largest party size (3.20 guests), highest ADR (\$160.06), larger Room Type D.
+4. **Cluster 3 (2.1%, $n=1,631$) — [Interpretation: Repeat Corporate Loyalists]**: 100% repeated guests (`IsRepeatedGuest = 1.0`), solo business stays (1.36 guests), corporate booking channel.
+5. **Cluster 4 (35.9%, $n=28,017$) — [Interpretation: Extended Leisure Vacationers]**: Longest stay duration (4.14 nights), couples (1.92 guests), booked ~100 days in advance.
 
 ### 6.2 GMM Baseline Segments ($k=5$)
 *PCA Figure: `outputs/clustering/figures/pca_gmm_baseline.png`*
-- **Cluster 0 (24.1%, $n=18,856$)**: Non-refundable group travel (70.6% Groups, 65.4% Non-Refundable deposit), ~190 days lead time.
-- **Cluster 2 (4.6%, $n=3,569$)**: Premium luxury family suites (highest ADR at \$180.86, 48.6% Room Type F).
-- **Cluster 3 (2.1%, $n=1,631$)**: Exact isolation of repeat corporate guests ($100\%$ repeated).
-- **Cluster 4 (65.1%, $n=50,830$)**: Mainstream online couple vacationers with standard no-deposit terms.
+- **Cluster 0 (24.1%, $n=18,856$) — [Interpretation: Non-Refundable Group Travel]**: Non-refundable group travel (70.6% Groups, 65.4% Non-Refundable deposit), ~190 days lead time.
+- **Cluster 2 (4.6%, $n=3,569$) — [Interpretation: Premium Luxury Family Suites]**: Highest ADR segment (\$180.86), 48.6% Room Type F.
+- **Cluster 3 (2.1%, $n=1,631$) — [Interpretation: Repeat Corporate Guests]**: 100% repeated guests (`IsRepeatedGuest = 1.0`).
+- **Cluster 4 (65.1%, $n=50,830$) — [Interpretation: Mainstream Online Couple Vacationers]**: Mainstream online couple vacationers with standard no-deposit terms.
 
 ### 6.3 Agglomerative Baseline Segments ($k=5$)
 *PCA Figure: `outputs/clustering/figures/pca_agglomerative_baseline.png`*
-- **Cluster 0 (51.2%, $n=39,985$)**: Standard online transient bookings (~67 days lead time, ADR \$108.42).
-- **Cluster 1 (28.7%, $n=22,410$)**: Offline tour operator packages (~178 days lead time, group transient).
-- **Cluster 2 (5.9%, $n=4,615$)**: Extreme advance group bookings (221 days lead time, non-refundable deposits, prior cancellation history).
-- **Cluster 3 (12.1%, $n=9,449$)**: High-value multi-guest family stays (3.19 guests, \$157.16 ADR).
-- **Cluster 4 (2.1%, $n=1,633$)**: Corporate and repeat travellers ($99.9\%$ repeated guests).
+- **Cluster 0 (51.2%, $n=39,985$) — [Interpretation: Standard Online Transient Bookings]**: Standard online transient bookings (~67 days lead time, ADR \$108.42).
+- **Cluster 1 (28.7%, $n=22,410$) — [Interpretation: Traditional Offline Tour Operator Packages]**: Offline tour operator packages (~178 days lead time, group transient).
+- **Cluster 2 (5.9%, $n=4,615$) — [Interpretation: Extreme Advance Non-Refundable Groups]**: Extreme advance group bookings (221 days lead time, non-refundable deposits, prior cancellation history).
+- **Cluster 3 (12.1%, $n=9,449$) — [Interpretation: High-Value Family / Multi-Guest Stays]**: High-value multi-guest family stays (3.19 guests, \$157.16 ADR).
+- **Cluster 4 (2.1%, $n=1,633$) — [Interpretation: Corporate and Repeat Travellers]**: Corporate and repeat travellers ($99.9\%$ repeated guests).
 
 ---
 
@@ -164,41 +172,43 @@ All three algorithms were executed on the real preprocessed dataset ($N = 78,092
 
 > [!IMPORTANT]
 > The target variable `IsCanceled` was **strictly excluded** from all feature selection, scaling, and clustering models. These cancellation rates were computed **after clustering** to evaluate the managerial and operational value of the clusters.
+>
+> **DepositType Sensitivity Note**: Agglomerative Cluster #2 is characterized by non-refundable deposits and prior cancellations, resulting in a 99.98% cancellation rate. While known at booking time, this strong association prompts the question of whether `DepositType` encodes an outcome. A sensitivity check excluding `DepositType` will be conducted in Milestone 2.
 
-| Segment Description | Model & Cluster | Segment Size ($n$) | Cancellation Rate | Overall Baseline (42.2%) | Operational Risk Level |
+| Hypothesized Segment Interpretation | Model & Cluster | Segment Size ($n$) | Cancellation Rate | Overall Baseline (42.2%) | Operational Risk Level |
 |---|---|---|---|---|---|
-| **Pathological Extreme Group Bookings** | Agglomerative #2 | 4,615 | **99.98%** | +57.76% | **Extreme Risk**: 4,614 out of 4,615 bookings were cancelled. Agglomerative clustering uniquely grouped these extreme-advance, non-refundable group packages. |
-| **Non-Refundable Advance Groups** | GMM #0 | 18,856 | **77.67%** | +35.45% | **Critical Risk**: Groups booked >6 months ahead cancel over 3 out of 4 times. |
-| **Long-Lead Travel Agency Groups** | K-Means #0 | 23,766 | **63.26%** | +21.04% | **High Risk**: Advance group tour blocks require proactive overbooking buffers and re-confirmation. |
-| **Offline Tour Packages** | Agglomerative #1 | 22,410 | **52.66%** | +10.44% | **Elevated Risk**: Traditional offline package channels show higher attrition than online bookings. |
-| **Mainstream Online Leisure Couples** | K-Means #4 / GMM #4 | ~28k–50k | **30.6% – 37.7%** | -4.5% to -11.6% | **Low-Moderate Risk**: Standard vacationers with stable booking fidelity. |
-| **Corporate Loyal Repeat Guests** | All Models #3 / #4 | ~1,631 | **25.6% – 25.7%** | -16.6% | **Low Risk**: Repeat corporate guests consistently show superior reliability. |
-| **Last-Minute Short Stays** | K-Means #1 | 15,801 | **22.74%** | -19.48% | **Lowest Risk**: Travellers booking <3 weeks out almost never cancel. |
+| **[Interpretation: Pathological Extreme Group Bookings]** | Agglomerative #2 | 4,615 | **99.98%** | +57.76% | **Extreme Risk**: 4,614 out of 4,615 bookings were cancelled. Agglomerative clustering uniquely isolated this pathological cluster characterized by extreme lead times and prior cancellations. |
+| **[Interpretation: Non-Refundable Advance Groups]** | GMM #0 | 18,856 | **77.67%** | +35.45% | **Critical Risk**: Groups booked >6 months ahead cancel over 3 out of 4 times. |
+| **[Interpretation: Long-Lead Travel Agency Groups]** | K-Means #0 | 23,766 | **63.26%** | +21.04% | **High Risk**: Advance group tour blocks require proactive overbooking buffers and re-confirmation. |
+| **[Interpretation: Offline Tour Packages]** | Agglomerative #1 | 22,410 | **52.66%** | +10.44% | **Elevated Risk**: Traditional offline package channels show higher attrition than online bookings. |
+| **[Interpretation: Mainstream Online Leisure Couples]** | K-Means #4 / GMM #4 | ~28k–50k | **30.6% – 37.7%** | -4.5% to -11.6% | **Low-Moderate Risk**: Standard vacationers with stable booking fidelity. |
+| **[Interpretation: Corporate Loyal Repeat Guests]** | All Models #3 / #4 | ~1,631 | **25.6% – 25.7%** | -16.6% | **Low Risk**: Repeat corporate guests consistently show superior reliability. |
+| **[Interpretation: Last-Minute Short Stays]** | K-Means #1 | 15,801 | **22.74%** | -19.48% | **Lowest Risk**: Travellers booking <3 weeks out have the lowest cancellation rate (22.74% vs. 42.22% overall). |
 
 ---
 
 ## 8. Summary of Generated Project Files
 
 ### Core Modules & Tests:
-- [src/features/clustering_features.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/features/clustering_features.py) *(Mariam)*
-- [src/preprocessing/clustering_preprocessing.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/preprocessing/clustering_preprocessing.py) *(Mariam)*
-- [src/evaluation/clustering_metrics.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/evaluation/clustering_metrics.py) *(Omar)*
-- [src/tuning/clustering_search.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/tuning/clustering_search.py) *(Omar)*
-- [src/clustering/kmeans_model.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/clustering/kmeans_model.py) *(Omar)*
-- [src/clustering/gmm_model.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/clustering/gmm_model.py) *(Omar)*
-- [src/clustering/agglomerative_model.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/clustering/agglomerative_model.py) *(Omar)*
-- [src/clustering/plots.py](file:///c:/Users/aa/Desktop/ML/ML%20project/src/clustering/plots.py) *(Omar)*
-- [main.py](file:///c:/Users/aa/Desktop/ML/ML%20project/main.py) *(Shared Entry Point)*
-- [tests/](file:///c:/Users/aa/Desktop/ML/ML%20project/tests) (18 unit tests across 4 test suites, all passing)
+- [src/features/clustering_features.py](../src/features/clustering_features.py) *(Mariam)*
+- [src/preprocessing/clustering_preprocessing.py](../src/preprocessing/clustering_preprocessing.py) *(Mariam)*
+- [src/evaluation/clustering_metrics.py](../src/evaluation/clustering_metrics.py) *(Omar)*
+- [src/tuning/clustering_search.py](../src/tuning/clustering_search.py) *(Omar)*
+- [src/clustering/kmeans_model.py](../src/clustering/kmeans_model.py) *(Omar)*
+- [src/clustering/gmm_model.py](../src/clustering/gmm_model.py) *(Omar)*
+- [src/clustering/agglomerative_model.py](../src/clustering/agglomerative_model.py) *(Omar)*
+- [src/clustering/plots.py](../src/clustering/plots.py) *(Omar)*
+- [main.py](../main.py) *(Shared Entry Point)*
+- [tests/](../tests) (18 unit tests across 4 test suites, all passing)
 
 ### Generated Results & Figures:
-- [outputs/clustering/results_clustering.csv](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/results_clustering.csv): Master results ledger.
-- [outputs/clustering/agglomerative_sample_idx.csv](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/agglomerative_sample_idx.csv): Reproducible 8,000-row sample indices.
-- [outputs/clustering/figures/raw_vs_preprocessed_comparison.png](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/figures/raw_vs_preprocessed_comparison.png): Visual distributions before and after preprocessing.
-- [outputs/clustering/figures/pca_kmeans_baseline.png](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/figures/pca_kmeans_baseline.png): K-Means 2D PCA projection.
-- [outputs/clustering/figures/pca_gmm_baseline.png](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/figures/pca_gmm_baseline.png): GMM 2D PCA projection.
-- [outputs/clustering/figures/pca_agglomerative_baseline.png](file:///c:/Users/aa/Desktop/ML/ML%20project/outputs/clustering/figures/pca_agglomerative_baseline.png): Agglomerative 2D PCA projection.
-- [artifacts/clustering/clustering_preprocessor.joblib](file:///c:/Users/aa/Desktop/ML/ML%20project/artifacts/clustering/clustering_preprocessor.joblib): Fitted ColumnTransformer.
+- [outputs/clustering/results_clustering.csv](../outputs/clustering/results_clustering.csv): Master results ledger.
+- [outputs/clustering/agglomerative_sample_idx.csv](../outputs/clustering/agglomerative_sample_idx.csv): Reproducible 8,000-row sample indices.
+- [outputs/clustering/figures/raw_vs_preprocessed_comparison.png](../outputs/clustering/figures/raw_vs_preprocessed_comparison.png): Visual distributions before and after preprocessing.
+- [outputs/clustering/figures/pca_kmeans_baseline.png](../outputs/clustering/figures/pca_kmeans_baseline.png): K-Means 2D PCA projection.
+- [outputs/clustering/figures/pca_gmm_baseline.png](../outputs/clustering/figures/pca_gmm_baseline.png): GMM 2D PCA projection.
+- [outputs/clustering/figures/pca_agglomerative_baseline.png](../outputs/clustering/figures/pca_agglomerative_baseline.png): Agglomerative 2D PCA projection.
+- [artifacts/clustering/clustering_preprocessor.joblib](../artifacts/clustering/clustering_preprocessor.joblib): Fitted ColumnTransformer.
 
 ---
 
