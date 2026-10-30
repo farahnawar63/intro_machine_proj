@@ -67,9 +67,9 @@ can describe clusters in original units. `IsCanceled` is read only after the clu
 All commands are run from the repo root.
 
 ```powershell
-# one-time setup (the venv sits outside the repo so no folder is added to it)
-python -m venv C:\Users\aa\Desktop\ML\.venv-cse382
-C:\Users\aa\Desktop\ML\.venv-cse382\Scripts\Activate.ps1
+# one-time setup (venv recommended outside the repo or in .venv)
+python -m venv ../.venv-cse382
+../.venv-cse382/Scripts/Activate.ps1
 python -m pip install -r requirements.txt
 
 # tests (synthetic make_blobs data only, so they never need H2.csv)

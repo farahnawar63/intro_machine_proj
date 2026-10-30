@@ -31,18 +31,24 @@ Hierarchical clustering requires computing and storing a full pairwise distance 
 
 Source: `outputs/clustering/results_clustering.csv` (rows `gmm, baseline` and `agglomerative, baseline`).
 
-| Algorithm | Stage | $k$ | Silhouette | Davies-Bouldin | Extra Metric Name | Extra Metric Value | Fit Seconds | Sample Size |
+| Algorithm | Stage | $k$ | Silhouette (↑) | Davies-Bouldin (↓) | Extra Metric Name | Extra Metric Value | Fit Seconds | Evaluation Sample (Silhouette / Davies-Bouldin) |
 |---|---|---|---|---|---|---|---|---|
-| **`gmm`** | `baseline` | 5 | **0.1239** | **1.9392** | `bic` | **-16,994,321.23** | 3.36s | 78,092 |
-| **`agglomerative`** | `baseline` | 5 | **0.1487** | **1.6714** | `sample_size` | **8,000.0** | 2.33s | 78,092 |
-| *`kmeans` (reference)* | `baseline` | 5 | *0.1564* | *1.6480* | `inertia` | *385,973.74* | *0.16s* | *78,092* |
+| **`gmm`** | `baseline` | 5 | **0.1239** | **1.9392** | `bic` | **-16,994,321.23** | 3.36s | 10,000 sample / 78,092 full |
+| **`agglomerative`** | `baseline` | 5 | **0.1487** | **1.6714** | `sample_size` | **8,000.0** | 2.33s | 8,000 sample / 8,000 sample |
+| *`kmeans` (reference)* | `baseline` | 5 | *0.1564* | *1.6480* | `inertia` | *385,973.74* | *0.16s* | *10,000 sample / 78,092 full* |
+
+> [!NOTE]
+> **Evaluation Sample Breakdown & Cross-Algorithm Comparison Note:**
+> - For **GMM** and **K-Means**, Silhouette is evaluated on a seeded 10,000-row sample to prevent quadratic memory limits, while Davies-Bouldin is computed on the full 78,092 rows.
+> - For **Agglomerative Clustering**, both Silhouette and Davies-Bouldin are computed strictly on the 8,000-row fitted sample (with the remaining 70,092 rows assigned via nearest centroids for profiling).
+> - Direct score comparisons across algorithms are therefore **approximate** due to differing sample scopes.
 
 ---
 
 ## 3. Visualizations
 
-- **GMM Baseline PCA:** `outputs/clustering/figures/pca_gmm_baseline.png` — 2-D PCA projection showing ellipsoidal soft-density clustering.
-- **Agglomerative Baseline PCA:** `outputs/clustering/figures/pca_agglomerative_baseline.png` — 2-D PCA projection showing Ward hierarchical clusters mapped across the full dataset.
+- **GMM Baseline PCA:** `outputs/clustering/figures/pca_gmm_baseline.png` — 2-D PCA projection displaying ellipsoidal soft-density clustering with overlapping boundaries.
+- **Agglomerative Baseline PCA:** `outputs/clustering/figures/pca_agglomerative_baseline.png` — 2-D PCA projection displaying Ward hierarchical clusters mapped across the full dataset. Visual inspection reveals interpretable customer segments with overlapping boundaries, matching internal silhouette scores of 0.12–0.15.
 
 ---
 
@@ -50,13 +56,16 @@ Source: `outputs/clustering/results_clustering.csv` (rows `gmm, baseline` and `a
 
 Source: `outputs/clustering/cluster_profiles_gmm_baseline.csv`.
 
+> [!NOTE]
+> Cluster labels are qualitative analyst interpretations based on centroid and median profiles, not ground truth classes.
+
 | Cluster | Size | Share | Mean LeadTime | Mean TotalNights | Mean TotalGuests | Mean ADR | Dominant MarketSegment | Dominant DepositType | Room | Plain-Language Interpretation |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **0** | 18,856 | 24.1% | 189.9 days | 2.60 | 1.79 | $89.86 | Groups (70.6%) | Non Refund (65.4%) | A (100.0%) | **Non-Refundable Group Travel**: Heavy advance booking through travel agencies with mandatory non-refundable deposits. |
-| **1** | 3,206 | 4.1% | 39.3 days | 2.30 | 1.41 | $91.96 | Corporate (63.9%) | No Deposit (85.0%) | A (78.6%) | **Corporate Business Travel**: Solo/pair corporate travellers with moderate lead times and business rates. |
-| **2** | 3,569 | 4.6% | 70.8 days | 3.48 | 3.19 | $180.86 | Online TA (72.0%) | No Deposit (99.4%) | F (48.6%) | **Premium Family Suites**: Highest spending segment ($180.86 ADR) booking suites and family rooms (Room Type F). |
-| **3** | 1,631 | 2.1% | 43.7 days | 1.94 | 1.36 | $79.95 | Corporate (55.2%) | No Deposit (96.2%) | A (88.2%) | **Loyal Repeat Guests**: 100% repeated guests (`IsRepeatedGuest = 1.0`), short business stays, frequent prior bookings. |
-| **4** | 50,830 | 65.1% | 90.2 days | 3.19 | 1.99 | $109.42 | Online TA (69.3%) | No Deposit (100.0%) | A (76.4%) | **Mainstream Couple Vacationers**: The large core of the hotel's business; couples booking online with standard deposits. |
+| **0** | 18,856 | 24.1% | 189.9 days | 2.60 | 1.79 | $89.86 | Groups (70.6%) | Non Refund (65.4%) | A (100.0%) | **[Interpretation: Non-Refundable Group Travel]**: Heavy advance booking through travel agencies with mandatory non-refundable deposits. |
+| **1** | 3,206 | 4.1% | 39.3 days | 2.30 | 1.41 | $91.96 | Corporate (63.9%) | No Deposit (85.0%) | A (78.6%) | **[Interpretation: Corporate Business Travel]**: Solo/pair corporate travellers with moderate lead times and business rates. |
+| **2** | 3,569 | 4.6% | 70.8 days | 3.48 | 3.19 | $180.86 | Online TA (72.0%) | No Deposit (99.4%) | F (48.6%) | **[Interpretation: Premium Family Suites]**: Highest spending segment ($180.86 ADR) booking suites and family rooms (Room Type F). |
+| **3** | 1,631 | 2.1% | 43.7 days | 1.94 | 1.36 | $79.95 | Corporate (55.2%) | No Deposit (96.2%) | A (88.2%) | **[Interpretation: Loyal Repeat Guests]**: 100% repeated guests (`IsRepeatedGuest = 1.0`), short business stays, frequent prior bookings. |
+| **4** | 50,830 | 65.1% | 90.2 days | 3.19 | 1.99 | $109.42 | Online TA (69.3%) | No Deposit (100.0%) | A (76.4%) | **[Interpretation: Mainstream Couple Vacationers]**: The large core of the hotel's business; couples booking online with standard deposits. |
 
 ---
 
@@ -64,13 +73,16 @@ Source: `outputs/clustering/cluster_profiles_gmm_baseline.csv`.
 
 Source: `outputs/clustering/cluster_profiles_agglomerative_baseline.csv`.
 
+> [!NOTE]
+> Cluster labels are qualitative analyst interpretations based on centroid and median profiles, not ground truth classes.
+
 | Cluster | Size | Share | Mean LeadTime | Mean TotalNights | Mean TotalGuests | Mean ADR | Dominant MarketSegment | Dominant DepositType | Room | Plain-Language Interpretation |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **0** | 39,985 | 51.2% | 67.2 days | 3.16 | 1.80 | $108.42 | Online TA (73.9%) | No Deposit (98.6%) | A (77.7%) | **Standard Online Leisure Bookings**: Short-to-moderate lead time, couples, standard room A, no deposit. |
-| **1** | 22,410 | 28.7% | 177.8 days | 2.68 | 1.78 | $89.55 | Offline TA/TO (49.0%) | No Deposit (59.7%) | A (97.4%) | **Traditional Travel Agency / Tour Groups**: Long advance notice through tour operators; party/group transient bookings. |
-| **2** | 4,615 | 5.9% | 220.9 days | 2.54 | 1.84 | $79.99 | Groups (58.4%) | Non Refund (69.3%) | A (96.9%) | **Extreme Advance Group Packages**: Highest lead time (>7 months), non-refundable deposits, prior cancellation history (mean 1.02). |
-| **3** | 9,449 | 12.1% | 90.0 days | 3.46 | 3.19 | $157.16 | Online TA (81.8%) | No Deposit (99.7%) | D (40.6%) | **High-Value Family / Multi-Guest Stays**: Over 3 guests per room, higher room tier (Room D), elevated ADR ($157.16). |
-| **4** | 1,633 | 2.1% | 43.9 days | 1.94 | 1.36 | $79.94 | Corporate (55.1%) | No Deposit (96.2%) | A (88.2%) | **Corporate & Repeat Travellers**: 99.9% repeated guests, solo business travellers booking via corporate channels. |
+| **0** | 39,985 | 51.2% | 67.2 days | 3.16 | 1.80 | $108.42 | Online TA (73.9%) | No Deposit (98.6%) | A (77.7%) | **[Interpretation: Standard Online Leisure Bookings]**: Short-to-moderate lead time, couples, standard room A, no deposit. |
+| **1** | 22,410 | 28.7% | 177.8 days | 2.68 | 1.78 | $89.55 | Offline TA/TO (49.0%) | No Deposit (59.7%) | A (97.4%) | **[Interpretation: Traditional Travel Agency / Tour Groups]**: Long advance notice through tour operators; party/group transient bookings. |
+| **2** | 4,615 | 5.9% | 220.9 days | 2.54 | 1.84 | $79.99 | Groups (58.4%) | Non Refund (69.3%) | A (96.9%) | **[Interpretation: Extreme Advance Group Packages]**: Highest lead time (>7 months), non-refundable deposits, prior cancellation history (mean 1.02). |
+| **3** | 9,449 | 12.1% | 90.0 days | 3.46 | 3.19 | $157.16 | Online TA (81.8%) | No Deposit (99.7%) | D (40.6%) | **[Interpretation: High-Value Family / Multi-Guest Stays]**: Over 3 guests per room, higher room tier (Room D), elevated ADR ($157.16). |
+| **4** | 1,633 | 2.1% | 43.9 days | 1.94 | 1.36 | $79.94 | Corporate (55.1%) | No Deposit (96.2%) | A (88.2%) | **[Interpretation: Corporate & Repeat Travellers]**: 99.9% repeated guests, solo business travellers booking via corporate channels. |
 
 ---
 
@@ -80,6 +92,9 @@ Sources: `outputs/clustering/posthoc_cancel_rate_gmm_baseline.csv` and `outputs/
 
 > [!NOTE]
 > `IsCanceled` was completely excluded from feature selection, scaling, and clustering fitting. This post-hoc evaluation is strictly for risk assessment and operational insights.
+>
+> **Critical Feature Discussion: `DepositType` Outcome-Proxy Sensitivity:**
+> Agglomerative Cluster #2 exhibits a 99.98% cancellation rate (4,614 out of 4,615 bookings cancelled). This cluster is driven by the interaction of non-refundable deposits (`DepositType = 'Non Refund'`) and prior cancellations. While both attributes are known at booking time and therefore pass the temporal leakage rule, non-refundable terms in this dataset heavily correlate with group blocks that subsequently cancel, prompting the question of whether `DepositType` encodes an outcome. We retained the feature in baselines to capture real booking conditions, and will test clustering without `DepositType` in Milestone 2 as a sensitivity check.
 
 ### GMM Baseline Post-Hoc Cancellation Rates
 | Cluster | Bookings ($n$) | Cluster Cancel Rate | Dataset Cancel Rate | Variance vs Overall | Operational Risk Assessment |
@@ -95,6 +110,6 @@ Sources: `outputs/clustering/posthoc_cancel_rate_gmm_baseline.csv` and `outputs/
 |---|---|---|---|---|---|
 | **0** | 39,985 | **31.49%** | 42.22% | -10.73% | **Low Risk**: Online transient bookings. |
 | **1** | 22,410 | **52.66%** | 42.22% | +10.44% | **High Risk**: Offline tour operator packages have elevated cancellation rates. |
-| **2** | 4,615 | **99.98%** | 42.22% | +57.76% | **Extreme Risk (Near 100%)**: Almost every booking in this cluster was cancelled (4,614 out of 4,615). Agglomerative clustering uniquely isolated this pathological cluster of extreme lead times and prior cancellations. |
+| **2** | 4,615 | **99.98%** | 42.22% | +57.76% | **Extreme Risk (Near 100%)**: Almost every booking in this cluster was cancelled (4,614 out of 4,615). Agglomerative clustering uniquely isolated this pathological cluster driven by non-refundable deposits and prior cancellations. |
 | **3** | 9,449 | **37.52%** | 42.22% | -4.70% | **Moderate Risk**: Multi-guest family vacationers. |
 | **4** | 1,633 | **25.72%** | 42.22% | -16.50% | **Low Risk**: Corporate and repeat guests. |

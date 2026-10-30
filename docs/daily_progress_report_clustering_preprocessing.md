@@ -145,8 +145,12 @@ All three algorithms were executed on the real preprocessed dataset ($N = 78,092
 
 ### 6.1 K-Means Baseline Segments ($k=5$)
 *PCA Figure: `outputs/clustering/figures/pca_kmeans_baseline.png`*
+
+> [!NOTE]
+> All cluster names below and throughout this section are qualitative analyst interpretations based on centroid and median profiles, not ground truth classes.
+
 1. **Cluster 0 (30.4%, $n=23,766$) — [Interpretation: Long-Lead Group & Tour Bookers]**: Booked ~195 days in advance through travel agencies, lower ADR (\$86.02), standard Room A.
-2. **Cluster 1 (20.2%, $n=15,801$) — [Interpretation: Last-Minute Short Stays]**: Urgent booking (~19 days lead time), 1.67 nights stay, ADR \$108.61, transient online channels.
+2. **Cluster 1 (20.2%, $n=15,801$) — [Interpretation: Last-Minute Short Stays]**: Urgent booking (~19 days lead time), 1.67 nights stay, ADR \$108.61, transient online channels. Represents the segment with the lowest cancellation rate (22.74% vs. 42.22% overall baseline).
 3. **Cluster 2 (11.4%, $n=8,877$) — [Interpretation: High-Spending Family / Group Stays]**: Largest party size (3.20 guests), highest ADR (\$160.06), larger Room Type D.
 4. **Cluster 3 (2.1%, $n=1,631$) — [Interpretation: Repeat Corporate Loyalists]**: 100% repeated guests (`IsRepeatedGuest = 1.0`), solo business stays (1.36 guests), corporate booking channel.
 5. **Cluster 4 (35.9%, $n=28,017$) — [Interpretation: Extended Leisure Vacationers]**: Longest stay duration (4.14 nights), couples (1.92 guests), booked ~100 days in advance.
