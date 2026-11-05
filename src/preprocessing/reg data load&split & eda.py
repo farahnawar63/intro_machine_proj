@@ -9,49 +9,35 @@ Original file is located at
 
 import pandas as pd
 
-def load_data():
-    df = pd.read_csv("/content/H2.csv")
+def load_data(path="data/H2.csv"):
+    df = pd.read_csv(path)
     return df
 
-df = load_data()
+if __name__ == "__main__":
+    df = load_data()
 
-print("Dataset shape:", df.shape)
-display(df.head())
+    print("Dataset shape:", df.shape)
+    print(df.head())
 
-from sklearn.model_selection import train_test_split
+    from sklearn.model_selection import train_test_split
 
-def split_data(df):
-    train_df, test_df = train_test_split(
-        df,
-        test_size=0.2,
-        random_state=42
-    )
-    return train_df, test_df
+    def split_data(df):
+        train_df, test_df = train_test_split(
+            df,
+            test_size=0.2,
+            random_state=42
+        )
+        return train_df, test_df
 
-train_df, test_df = split_data(df)
+    train_df, test_df = split_data(df)
 
-print("Training shape:", train_df.shape)
-print("Testing shape:", test_df.shape)
+    print("Training shape:", train_df.shape)
+    print("Testing shape:", test_df.shape)
 
-from sklearn.model_selection import train_test_split
+    # Check missing values in each column
+    missing_values = df.isnull().sum()
 
-def split_data(df):
-    train_df, test_df = train_test_split(
-        df,
-        test_size=0.2,
-        random_state=42
-    )
-    return train_df, test_df
-
-train_df, test_df = split_data(df)
-
-print("Training shape:", train_df.shape)
-print("Testing shape:", test_df.shape)
-
-# Check missing values in each column
-missing_values = df.isnull().sum()
-
-print(missing_values[missing_values > 0].sort_values(ascending=False))
+    print(missing_values[missing_values > 0].sort_values(ascending=False))
 
 import matplotlib.pyplot as plt
 

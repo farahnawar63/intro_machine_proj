@@ -13,7 +13,9 @@ for display after clustering.
 """
 from pathlib import Path
 
+# pyrefly: ignore[missing-import]
 import joblib
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
