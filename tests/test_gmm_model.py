@@ -2,8 +2,11 @@
 import sys
 from pathlib import Path
 
+# pyrefly: ignore[missing-import]
 import numpy as np
+# pyrefly: ignore[missing-import]
 import pandas as pd
+# pyrefly: ignore[missing-import]
 import pytest
 from sklearn.datasets import make_blobs
 
