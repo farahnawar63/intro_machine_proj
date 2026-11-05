@@ -2,6 +2,7 @@
 
 **Repository URL:** [`https://github.com/farahnawar63/intro_machine_proj`](https://github.com/farahnawar63/intro_machine_proj)  
 **Branch:** `main`  
+**Milestone 1 Commit SHA:** `9f245fd416db302d2b88ce0128aea9403bd45e9b`  
 **Dataset:** City Hotel Booking Demand (`data/H2.csv` — 79,330 bookings, 31 source variables)  
 
 ---

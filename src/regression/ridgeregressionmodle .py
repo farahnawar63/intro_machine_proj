@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 import time
 
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge

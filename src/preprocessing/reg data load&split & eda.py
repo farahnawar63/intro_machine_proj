@@ -39,6 +39,7 @@ if __name__ == "__main__":
 
     print(missing_values[missing_values > 0].sort_values(ascending=False))
 
+# pyrefly: ignore[missing-import]
 import matplotlib.pyplot as plt
 
 plt.figure(figsize=(8, 5))
