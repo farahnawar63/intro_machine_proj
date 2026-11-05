@@ -6,16 +6,16 @@
 
 ---
 
-## 1. Team Members & Task Ownership
+## 1. Team Members, IDs & Task Ownership
 
-| Pair | Task | Team Member | GitHub Account | Primary Contributions (Milestone 1) |
-|:---|:---|:---|:---|:---|
-| **Pair 1** | **Task A — Regression (`ADR`)** | Farida ElGanzoury | [`@Farida-ElGanzoury`](https://github.com/Farida-ElGanzoury) | Shared deterministic cleaning (`src/preprocessing/clean.py`), cleaning log (`outputs/cleaning_log.md`), ADR leakage audit (`outputs/regression_features.md`), sklearn pipeline (`src/preprocessing/regression_pipeline.py`) |
-| **Pair 1** | **Task A — Regression (`ADR`)** | Sarah Ayman | [`@sarahayman744-bit`](https://github.com/sarahayman744-bit) | Data loading, 80/20 split, exploratory data analysis (`notebooks/ml_pre.ipynb`, `src/preprocessing/reg data load&split & eda.py`), Ridge baseline (`src/regression/ridgeregressionmodle .py`) |
-| **Pair 2** | **Task B — Classification (`IsCanceled`)** | Farah Nawar | [`@farahnawar63`](https://github.com/farahnawar63) | Repository structure setup, classification cleaning, encoding & EDA (`src/preprocessing/Classification_v2.ipynb`), preprocessed datasets (`outputs/classifcation/`) |
-| **Pair 2** | **Task B — Classification (`IsCanceled`)** | Habiba Hassan | [`@habiba-hassan08`](https://github.com/habiba-hassan08) | Classification preprocessing pipeline, 5-fold Stratified CV setup, and Logistic Regression baseline (`src/classification/Logistic_Regression.ipynb`) |
-| **Pair 3** | **Task C — Clustering (Segmentation)** | Mariam Ghazal | [`@Mariam`](https://github.com/farahnawar63/intro_machine_proj/commits?author=mariamtghazal@gmail.com) | Booking-time clustering feature selection (`src/features/clustering_features.py`), clustering preprocessor (`src/preprocessing/clustering_preprocessing.py`), feature & leakage doc (`docs/clustering_features_doc.md`) |
-| **Pair 3** | **Task C — Clustering & Assembly** | Omar Magdy | [`@omarmagdy000`](https://github.com/omarmagdy000) | Unsupervised metrics (`src/evaluation/clustering_metrics.py`), grid search (`src/tuning/clustering_search.py`), K-Means/GMM/Agglomerative models (`src/clustering/`), CLI (`main.py`), unit tests (`tests/`), figures & Milestone 1 report assembly |
+| Pair | Task | Student ID | Full Name | GitHub Account | Primary Contributions (Milestone 1) |
+|:---|:---|:---|:---|:---|:---|
+| **Pair 1** | **Task A — Regression (`ADR`)** | `24P0426` | Farida Khaled Mohamed Mohamed ElGanzoury | [`@Farida-ElGanzoury`](https://github.com/Farida-ElGanzoury) | Shared deterministic cleaning (`src/preprocessing/clean.py`), cleaning log (`outputs/cleaning_log.md`), ADR leakage audit (`outputs/regression_features.md`), sklearn pipeline (`src/preprocessing/regression_pipeline.py`) |
+| **Pair 1** | **Task A — Regression (`ADR`)** | `2401393` | Sarah Ayman Anwar Khaled | [`@sarahayman744-bit`](https://github.com/sarahayman744-bit) | Data loading, 80/20 split, exploratory data analysis (`notebooks/ml_pre.ipynb`, `src/preprocessing/reg data load&split & eda.py`), Ridge baseline (`src/regression/ridgeregressionmodle .py`) |
+| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0377` | Farah Mohamed Elsayed Mohamed Nawar | [`@farahnawar63`](https://github.com/farahnawar63) | Repository structure setup, classification cleaning, encoding & EDA (`src/preprocessing/Classification_v2.ipynb`), preprocessed datasets (`outputs/classifcation/`) |
+| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0420` | Habiba Hassan Mostafa Mohamed Dewan | [`@habiba-hassan08`](https://github.com/habiba-hassan08) | Classification preprocessing pipeline, 5-fold Stratified CV setup, and Logistic Regression baseline (`src/classification/Logistic_Regression.ipynb`) |
+| **Pair 3** | **Task C — Clustering (Segmentation)** | `2401701` | Mariam Tarek Mohamed Ali Ghazal | [`@Mariam`](https://github.com/farahnawar63/intro_machine_proj/commits?author=mariamtghazal@gmail.com) | Booking-time clustering feature selection (`src/features/clustering_features.py`), clustering preprocessor (`src/preprocessing/clustering_preprocessing.py`) |
+| **Pair 3** | **Task C — Clustering & Assembly** | `25P0171` | Omar Magdy Abdelmonem Mohamed Mahgoub | [`@omarmagdy000`](https://github.com/omarmagdy000) | Unsupervised metrics (`src/evaluation/clustering_metrics.py`), grid search (`src/tuning/clustering_search.py`), K-Means/GMM/Agglomerative models (`src/clustering/`), CLI (`main.py`), unit tests (`tests/`), figures & report assembly |
 
 ---
 
@@ -70,14 +70,6 @@ project/
 │       ├── cluster_profiles_*_baseline.csv
 │       ├── posthoc_cancel_rate_*_baseline.csv
 │       └── figures/
-├── docs/
-│   ├── Milestone_1_Progress_Report.pdf
-│   ├── clustering_features_doc.md
-│   ├── clustering_kmeans.md
-│   ├── clustering_gmm_agglomerative.md
-│   ├── clustering_review_guide.md
-│   ├── daily_progress_report_clustering_preprocessing.md
-│   └── project_milestone_checklist_review.md
 └── tests/
     ├── test_clustering_infra.py
     ├── test_kmeans_model.py

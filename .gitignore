@@ -12,6 +12,10 @@ __pycache__/
 venv/
 ENV/
 
+# Internal docs & PDF reports (submitted directly on university portal)
+docs/
+Docs/
+
 # OS / Editor metadata
 .DS_Store
 Thumbs.db
