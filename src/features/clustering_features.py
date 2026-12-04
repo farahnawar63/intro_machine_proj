@@ -25,13 +25,13 @@ CLUSTER_NUMERIC: list[str] = [
     "IsRepeatedGuest",
 ]
 
+# Reduced from 6 to 3 categoricals (9 features in total): DistributionChannel,
+# Meal and ReservedRoomType were dropped as redundant / low-information (see
+# EXCLUDED). On H2 this raised K-Means k=5 silhouette from 0.180 to 0.215.
 CLUSTER_CATEGORICAL: list[str] = [
     "MarketSegment",
-    "DistributionChannel",
     "DepositType",
     "CustomerType",
-    "Meal",
-    "ReservedRoomType",
 ]
 
 # Source columns read only to build TotalNights, TotalGuests and
@@ -64,6 +64,9 @@ EXCLUDED: dict[str, str] = {
     "RequiredCarParkingSpaces": "May only be known after booking.",
     "TotalOfSpecialRequests": "May only be known after booking.",
     "PreviousBookingsNotCanceled": "Redundant with IsRepeatedGuest.",
+    "DistributionChannel": "Redundant with MarketSegment (Groups/Offline/Online TA arrive via TA/TO 97-99% of the time).",
+    "Meal": "Low information: about 79% of bookings are BB.",
+    "ReservedRoomType": "Mostly room A; remaining signal overlaps with TotalGuests and ADR.",
 }
 
 
