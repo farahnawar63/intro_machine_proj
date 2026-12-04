@@ -1,6 +1,6 @@
 cluster,n_bookings,cancel_rate,overall_cancel_rate,note
-0,18856,0.7767288926601612,0.4222327511140706,"post-hoc check only, not used for any decision"
-1,3206,0.31628197130380536,0.4222327511140706,"post-hoc check only, not used for any decision"
-2,3569,0.3779770243765761,0.4222327511140706,"post-hoc check only, not used for any decision"
-3,1631,0.2562844880441447,0.4222327511140706,"post-hoc check only, not used for any decision"
-4,50830,0.3058430060987606,0.4222327511140706,"post-hoc check only, not used for any decision"
+0,12459,0.9996789469459828,0.4222327511140706,"post-hoc check only, not used for any decision"
+1,9185,0.3124659771366358,0.4222327511140706,"post-hoc check only, not used for any decision"
+2,50830,0.3057839858351367,0.4222327511140706,"post-hoc check only, not used for any decision"
+3,2173,0.393005062126093,0.4222327511140706,"post-hoc check only, not used for any decision"
+4,3445,0.36313497822931784,0.4222327511140706,"post-hoc check only, not used for any decision"
