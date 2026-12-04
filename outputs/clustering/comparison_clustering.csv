@@ -1,0 +1,4 @@
+rank,algorithm,baseline_k,baseline_silhouette,baseline_davies_bouldin,baseline_fit_seconds,optimized_k,optimized_silhouette,optimized_davies_bouldin,optimized_fit_seconds,silhouette_delta,davies_bouldin_delta,best_params
+1,gmm,5,0.0982966994547209,2.551086374742657,4.218494599999758,2,0.18765447713139832,2.5061042523556525,2.14231860000109,0.08935777767667742,-0.04498212238700461,"{""covariance_type"": ""tied"", ""init_params"": ""kmeans"", ""n_components"": 2, ""random_state"": 42}"
+2,kmeans,5,0.17999249047946153,1.7790086050375755,0.2883593999995355,5,0.17990409273703867,1.7794029144925851,1.520992899999328,-8.839774242286325e-05,0.00039430945500962267,"{""init"": ""k-means++"", ""k"": 5, ""n_init"": 10, ""random_state"": 42}"
+3,agglomerative,5,0.17178680314014114,1.8208521078132933,2.917165599999862,5,0.17178680314014114,1.8208521078132933,3.2024348999984795,0.0,0.0,"{""linkage"": ""ward"", ""n_clusters"": 5, ""sample_size"": 8000, ""scored_on"": ""sample""}"

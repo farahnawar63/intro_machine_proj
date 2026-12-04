@@ -30,9 +30,18 @@ def load_config(path: str | Path = "config.yaml") -> dict:
 # fn(X, cfg, features_used=...) -> {"model", "labels" (one per row of X), "row", ...}.
 # Adding an algorithm/stage = adding an entry here; modules are imported lazily.
 CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
-    "kmeans": {"baseline": "src.clustering.kmeans_model:run_kmeans_baseline"},
-    "gmm": {"baseline": "src.clustering.gmm_model:run_gmm_baseline"},
-    "agglomerative": {"baseline": "src.clustering.agglomerative_model:run_agglomerative_baseline"},
+    "kmeans": {
+        "baseline": "src.clustering.kmeans_model:run_kmeans_baseline",
+        "optimized": "src.clustering.kmeans_model:run_kmeans_optimized",
+    },
+    "gmm": {
+        "baseline": "src.clustering.gmm_model:run_gmm_baseline",
+        "optimized": "src.clustering.gmm_model:run_gmm_optimized",
+    },
+    "agglomerative": {
+        "baseline": "src.clustering.agglomerative_model:run_agglomerative_baseline",
+        "optimized": "src.clustering.agglomerative_model:run_agglomerative_optimized",
+    },
 }
 CLUSTER_STAGES = {"baseline": ["baseline"], "optimized": ["optimized"], "both": ["baseline", "optimized"]}
 CONTRACT_MODULES = ("src.features.clustering_features", "src.preprocessing.clustering_preprocessing")
@@ -111,7 +120,15 @@ def run_cluster(args: argparse.Namespace) -> int:
                         sample=c["pca_sample"], seed=c["seed"],
                         title=f"{algorithm} {stage} clusters (k={result['row']['n_clusters']})")
 
-    append_results(rows, out_dir / "results_clustering.csv")
+    full_results = append_results(rows, out_dir / "results_clustering.csv")
+    if {"baseline", "optimized"}.issubset(set(full_results["stage"].unique())):
+        from src.clustering.compare import build_comparison
+
+        comp = build_comparison(out_dir / "results_clustering.csv", output_dir=out_dir)
+        print("\nBaseline vs. Optimized Comparison:")
+        with pd.option_context("display.width", 200, "display.max_columns", None):
+            print(comp.drop(columns=["best_params"]).to_string(index=False))
+
     summary = pd.DataFrame(rows).drop(columns=["features_used"])
     with pd.option_context("display.width", 200, "display.max_columns", None):
         print("\nSummary (this run):")

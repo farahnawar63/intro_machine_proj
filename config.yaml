@@ -8,6 +8,7 @@ clustering:
   selection:
     primary: silhouette
     secondary: davies_bouldin
+    min_cluster_share: 0.02
   kmeans:
     k: [2, 3, 4, 5, 6, 7, 8, 9, 10]
     n_init: [10, 20]
