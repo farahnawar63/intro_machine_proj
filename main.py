@@ -42,6 +42,9 @@ CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
         "baseline": "src.clustering.agglomerative_model:run_agglomerative_baseline",
         "optimized": "src.clustering.agglomerative_model:run_agglomerative_optimized",
     },
+    "hdbscan": {
+        "baseline": "src.clustering.hdbscan_model:run_hdbscan_baseline",
+    },
 }
 CLUSTER_STAGES = {"baseline": ["baseline"], "optimized": ["optimized"], "both": ["baseline", "optimized"]}
 CONTRACT_MODULES = ("src.features.clustering_features", "src.preprocessing.clustering_preprocessing")
