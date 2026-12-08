@@ -12,6 +12,9 @@ __pycache__/
 venv/
 ENV/
 
+# Trained model & preprocessor artifacts (regenerated locally, excluded from git/ZIP)
+*.joblib
+
 # Internal docs & PDF reports (submitted directly on university portal)
 docs/
 Docs/

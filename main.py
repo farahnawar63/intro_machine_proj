@@ -44,6 +44,7 @@ CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
     },
     "hdbscan": {
         "baseline": "src.clustering.hdbscan_model:run_hdbscan_baseline",
+        "optimized": "src.clustering.hdbscan_model:run_hdbscan_optimized",
     },
 }
 CLUSTER_STAGES = {"baseline": ["baseline"], "optimized": ["optimized"], "both": ["baseline", "optimized"]}
@@ -111,15 +112,17 @@ def run_cluster(args: argparse.Namespace) -> int:
 
     rows = []
     for algorithm in algorithms:
+        algo_out = out_dir / algorithm
+        algo_fig = out_dir / "figures" / algorithm
         for stage in stages:
             tag = f"{algorithm}_{stage}"
             print(f"Running {tag} ...")
             result = _resolve(CLUSTER_DISPATCH[algorithm][stage])(X, cfg, features_used=features_used)
             labels = result["labels"]
             rows.append(result["row"])
-            profile_clusters(df, labels, tag, numeric, categorical, output_dir=out_dir)
-            save_posthoc_cancel_rate(labels, info["posthoc"], tag, output_dir=out_dir)
-            plot_pca_2d(X, labels, out_dir / "figures" / f"pca_{tag}.png",
+            profile_clusters(df, labels, tag, numeric, categorical, output_dir=algo_out)
+            save_posthoc_cancel_rate(labels, info["posthoc"], tag, output_dir=algo_out)
+            plot_pca_2d(X, labels, algo_fig / f"pca_{tag}.png",
                         sample=c["pca_sample"], seed=c["seed"],
                         title=f"{algorithm} {stage} clusters (k={result['row']['n_clusters']})")
 

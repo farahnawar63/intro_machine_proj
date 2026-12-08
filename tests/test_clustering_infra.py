@@ -139,8 +139,8 @@ def test_cluster_command_end_to_end_with_stub_contract(tmp_path, monkeypatch):
     results = pd.read_csv(out / "results_clustering.csv")
     assert list(results.columns) == EXPECTED_SCHEMA and len(results) == 1
     assert results.loc[0, "features_used"] == "n0;n1;n2;c0"
-    for name in ["cluster_profiles_kmeans_baseline.csv", "posthoc_cancel_rate_kmeans_baseline.csv",
-                 "figures/pca_kmeans_baseline.png"]:
+    for name in ["kmeans/cluster_profiles_kmeans_baseline.csv", "kmeans/posthoc_cancel_rate_kmeans_baseline.csv",
+                 "figures/kmeans/pca_kmeans_baseline.png"]:
         assert (out / name).exists(), name
     assert (tmp_path / "art" / "clustering_preprocessor.joblib").exists()
     # re-running does not duplicate the results row

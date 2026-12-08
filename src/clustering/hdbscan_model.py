@@ -13,10 +13,14 @@ is logged as the extra metric.
 """
 from __future__ import annotations
 
+import itertools
+import json
 import time
 from pathlib import Path
 from typing import Mapping, Sequence
 
+# pyrefly: ignore[missing-import]
+import joblib
 # pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
@@ -24,7 +28,8 @@ from sklearn.cluster import HDBSCAN
 from sklearn.neighbors import KNeighborsClassifier
 
 from src.clustering.agglomerative_model import sample_indices
-from src.evaluation.clustering_metrics import as_dense, internal_scores, resolve_path, results_row
+from src.evaluation.clustering_metrics import as_dense, internal_scores, params_to_str, resolve_path, results_row
+from src.tuning.clustering_search import rank_trials
 
 ALGORITHM = "hdbscan"
 
@@ -149,4 +154,114 @@ def run_hdbscan_baseline(
         "scores": scores,
         "row": row,
         "params": params,
+    }
+
+
+def run_hdbscan_optimized(
+    X,
+    cfg: Mapping,
+    features_used: Sequence[str] | None = None,
+    output_dir: str | Path | None = None,
+    artifact_dir: str | Path | None = None,
+) -> dict:
+    """Grid-search HDBSCAN over (min_cluster_size x min_samples) on ``sample_size`` rows.
+
+    Scores each trial strictly on non-noise points (labels != -1), ranks by
+    the unsupervised selection rule, saves ``tuning_hdbscan.csv`` and
+    ``hdbscan_best.joblib``, and assigns all rows via 1-NN.
+    """
+    c = clustering_cfg(cfg)
+    seed = int(c["seed"])
+    h_cfg = c.get("hdbscan", {})
+    sample_size = int(h_cfg.get("sample_size", 8000))
+    mcs_grid = list(h_cfg.get("min_cluster_size", [100, 150, 200, 250]))
+    ms_grid = list(h_cfg.get("min_samples", [10, 25, 50]))
+    X = as_dense(X)
+
+    out_dir = resolve_path(output_dir if output_dir is not None else c.get("output_dir", "outputs/clustering"))
+    art_dir = resolve_path(artifact_dir if artifact_dir is not None else c.get("artifact_dir", "artifacts/clustering"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    sample_idx = sample_indices(X.shape[0], sample_size, seed)
+    X_sample = X[sample_idx]
+
+    records = []
+    for mcs, ms in itertools.product(mcs_grid, ms_grid):
+        params = {"min_cluster_size": int(mcs), "min_samples": int(ms)}
+        t0 = time.perf_counter()
+        _, s_labels = fit_final(X_sample, params)
+        fit_s = time.perf_counter() - t0
+
+        non_noise = s_labels != -1
+        noise_share = float((~non_noise).mean())
+        valid_labels = s_labels[non_noise]
+        uniq, counts = np.unique(valid_labels, return_counts=True)
+        n_clusters = int(uniq.size)
+        min_cluster_share = float(counts.min() / len(s_labels)) if n_clusters > 0 else 0.0
+
+        if n_clusters >= 2 and int(non_noise.sum()) > n_clusters:
+            sc = internal_scores(X_sample[non_noise], valid_labels, seed=seed, sample_size=c.get("silhouette_sample"))
+        else:
+            sc = {"silhouette": float("nan"), "davies_bouldin": float("nan")}
+
+        records.append(
+            {
+                **params,
+                "params": params_to_str(params),
+                "n_clusters": n_clusters,
+                "min_cluster_share": min_cluster_share,
+                **sc,
+                "noise_share": noise_share,
+                "fit_seconds": fit_s,
+                "n_samples": int(len(s_labels)),
+            }
+        )
+
+    trials_df = rank_trials(pd.DataFrame(records), c.get("selection"))
+    trials_df.to_csv(out_dir / "tuning_hdbscan.csv", index=False)
+
+    top = trials_df.iloc[0]
+    best_params = json.loads(top["params"])
+    start = time.perf_counter()
+    model, sample_labels = fit_final(X_sample, best_params)
+    fit_seconds = time.perf_counter() - start
+    joblib.dump(model, art_dir / "hdbscan_best.joblib")
+
+    all_labels = assign_all_rows(X, sample_idx, sample_labels)
+    non_noise = sample_labels != -1
+    noise_share = float((~non_noise).mean())
+    n_clusters = int(len(set(sample_labels.tolist()) - {-1}))
+    if n_clusters >= 2 and int(non_noise.sum()) > n_clusters:
+        scores = internal_scores(X_sample[non_noise], sample_labels[non_noise], seed=seed, sample_size=c.get("silhouette_sample"))
+    else:
+        scores = {"silhouette": float("nan"), "davies_bouldin": float("nan")}
+
+    logged_params = {
+        **best_params,
+        "sample_size": int(len(sample_idx)),
+        "scored_on": "sample_non_noise",
+    }
+    row = results_row(
+        ALGORITHM,
+        "optimized",
+        n_clusters,
+        logged_params,
+        scores,
+        fit_seconds,
+        X.shape[0],
+        features_used,
+        extra_name="noise_share",
+        extra_value=noise_share,
+    )
+    return {
+        "model": model,
+        "labels": all_labels,
+        "sample_labels": sample_labels,
+        "sample_idx": sample_idx,
+        "noise_share": noise_share,
+        "scores": scores,
+        "row": row,
+        "params": logged_params,
+        "trials_df": trials_df,
     }
