@@ -21,7 +21,7 @@ from src.preprocessing.regression_pipeline import build_regression_pipeline
 
 # Global configuration and experiment set up: 
 
-# Keep seed (starting number) fixed at 42 so all of our tuning runs are fully reproducible (and not random)!
+# Keep seed (starting number) fixed at 42 so all of our tuning runs are fully reproducible (and not random)
 SEED = 42
 
 # 5-fold Cross-Validation (shuffled to prevent ordering bias = prevent that the bias creats an AI pattern)
@@ -82,6 +82,7 @@ def _describe(space: dict) -> dict:
 
 
 def baseline(name, estimator, X, y, scale=True, log_target=True) -> dict:
+    
     """Evaluate untuned model performance using 5-fold CV on TRAIN data only.
     
     Gives us a starting benchmark before doing any hyperparameter tuning.
@@ -90,12 +91,12 @@ def baseline(name, estimator, X, y, scale=True, log_target=True) -> dict:
     # 1. Build the preprocessing + model pipeline
     pipe = build_regression_pipeline(estimator, scale=scale, log_target=log_target)
     
-    # 2. Time and run 5-fold cross-validation in parallel (-1 jobs)
+    # 2. Time and run 5-fold cross-validation in parallel (-1 jobs) to train multiple (n) models simultaneously across n-cores (CPUs)
     t0 = time.perf_counter()
     cv = cross_validate(pipe, X, y, cv=CV, scoring=SCORING, n_jobs=-1)
     elapsed = round(time.perf_counter() - t0, 1)
     
-    # 3. Format results (flip negative sign back to positive for RMSE and MAE!)
+    # 3. Format results (flip negative sign back to positive for RMSE and MAE)
     return {
         "model": name,
         "stage": "baseline",
@@ -172,5 +173,5 @@ def log_result(row: dict, path: Path = RESULTS_CSV) -> None:
     # Ensure DataFrame columns match our schema exactly
     df = pd.DataFrame([{c: row.get(c, np.nan) for c in COLUMNS}])
     
-    # Append mode ("a"). Write header only if the file is brand new!
+    # Append mode ("a") is used to write header only if the file is brand new
     df.to_csv(path, mode="a", header=not path.exists(), index=False)
