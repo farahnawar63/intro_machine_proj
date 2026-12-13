@@ -40,15 +40,23 @@ DEFAULT_SELECTION = {"primary": "silhouette", "secondary": "davies_bouldin"}
 
 
 def rank_trials(trials: pd.DataFrame, selection: Mapping | None = None) -> pd.DataFrame:
-    """Sort trials by primary, then secondary criterion, then fewer clusters; add ``rank``."""
+    """Sort trials by validity (min_cluster_share), primary, secondary, then fewer clusters."""
     selection = {**DEFAULT_SELECTION, **(selection or {})}
     primary, secondary = selection["primary"], selection["secondary"]
+    min_share = selection.get("min_cluster_share")
     for metric in (primary, secondary):
         if metric not in HIGHER_IS_BETTER:
             raise ValueError(f"Unsupported selection metric: {metric!r}")
-    ranked = trials.assign(_order=np.arange(len(trials))).sort_values(
-        by=[primary, secondary, "n_clusters", "_order"],
-        ascending=[not HIGHER_IS_BETTER[primary], not HIGHER_IS_BETTER[secondary], True, True],
+    work = trials.assign(_order=np.arange(len(trials)))
+    sort_cols = [primary, secondary, "n_clusters", "_order"]
+    asc = [not HIGHER_IS_BETTER[primary], not HIGHER_IS_BETTER[secondary], True, True]
+    if min_share is not None and "min_cluster_share" in work.columns:
+        work["meets_min_share"] = work["min_cluster_share"] >= float(min_share)
+        sort_cols = ["meets_min_share"] + sort_cols
+        asc = [False] + asc
+    ranked = work.sort_values(
+        by=sort_cols,
+        ascending=asc,
         na_position="last",
         kind="mergesort",
     )
@@ -104,11 +112,14 @@ def grid_search(
         model, labels = fit_fn(params)
         fit_seconds = time.perf_counter() - start
         labels = np.asarray(labels)
+        _, counts = np.unique(labels, return_counts=True)
+        min_cluster_share = float(counts.min() / labels.shape[0]) if labels.shape[0] > 0 else 0.0
         scores = internal_scores(X, labels, seed=seed, sample_size=sample_size)
         record = {
             **params,
             "params": params_to_str(params),
-            "n_clusters": int(np.unique(labels).size),
+            "n_clusters": int(counts.size),
+            "min_cluster_share": min_cluster_share,
             **scores,
             "fit_seconds": fit_seconds,
             "n_samples": int(labels.shape[0]),

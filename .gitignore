@@ -1,0 +1,24 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest / test caches
+.pytest_cache/
+.coverage
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Trained model & preprocessor artifacts (regenerated locally, excluded from git/ZIP)
+*.joblib
+
+# Internal docs & PDF reports (submitted directly on university portal)
+docs/
+Docs/
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db

@@ -15,11 +15,15 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 # pyrefly: ignore[missing-import]
+import joblib
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 
+from src.clustering.plots import plot_k_selection
 from src.evaluation.clustering_metrics import as_dense, internal_scores, resolve_path, results_row
+from src.tuning.clustering_search import grid_search
 
 ALGORITHM = "kmeans"
 POSTHOC_NOTE = "post-hoc check only, not used for any decision"
@@ -67,6 +71,70 @@ def run_kmeans_baseline(X, cfg: Mapping, features_used: Sequence[str] | None = N
         extra_name="inertia", extra_value=float(model.inertia_),
     )
     return {"model": model, "labels": labels, "scores": scores, "row": row, "params": params}
+
+
+def run_kmeans_optimized(
+    X,
+    cfg: Mapping,
+    features_used: Sequence[str] | None = None,
+    output_dir: str | Path | None = None,
+    artifact_dir: str | Path | None = None,
+) -> dict:
+    """Grid-search KMeans over config ``kmeans`` grid using unsupervised criteria only."""
+    c = clustering_cfg(cfg)
+    seed = int(c["seed"])
+    X = as_dense(X)
+    out_dir = resolve_path(output_dir if output_dir is not None else c.get("output_dir", "outputs/clustering"))
+    art_dir = resolve_path(artifact_dir if artifact_dir is not None else c.get("artifact_dir", "artifacts/clustering"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    km_cfg = c["kmeans"]
+    grid = {"k": list(km_cfg["k"]), "n_init": list(km_cfg["n_init"])}
+
+    trials_df, best = grid_search(
+        fit_fn=lambda p: fit_final(X, p, seed),
+        grid=grid,
+        X=X,
+        seed=seed,
+        sample_size=c.get("silhouette_sample"),
+        selection=c.get("selection"),
+        algorithm=ALGORITHM,
+        extra_fn=lambda m, _: {"inertia": float(m.inertia_)},
+        output_dir=out_dir,
+    )
+
+    best_params = dict(best["params"])
+    start = time.perf_counter()
+    model, labels = fit_final(X, best_params, seed)
+    fit_seconds = time.perf_counter() - start
+
+    joblib.dump(model, art_dir / "kmeans_best.joblib")
+    plot_k_selection(trials_df, out_dir / "figures" / "kmeans_k_selection.png")
+
+    scores = internal_scores(X, labels, seed=seed, sample_size=c.get("silhouette_sample"))
+    logged_params = {**best_params, "init": model.init, "random_state": seed}
+    row = results_row(
+        ALGORITHM,
+        "optimized",
+        int(np.unique(labels).size),
+        logged_params,
+        scores,
+        fit_seconds,
+        X.shape[0],
+        features_used,
+        extra_name="inertia",
+        extra_value=float(model.inertia_),
+    )
+    return {
+        "model": model,
+        "labels": labels,
+        "scores": scores,
+        "row": row,
+        "params": logged_params,
+        "trials_df": trials_df,
+        "best": best,
+    }
 
 
 def profile_clusters(

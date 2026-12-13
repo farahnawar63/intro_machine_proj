@@ -1,6 +1,0 @@
-cluster,n_bookings,cancel_rate,overall_cancel_rate,note
-0,39985,0.31494310366387396,0.4222327511140706,"post-hoc check only, not used for any decision"
-1,22410,0.5265952699687639,0.4222327511140706,"post-hoc check only, not used for any decision"
-2,4615,0.9997833152762731,0.4222327511140706,"post-hoc check only, not used for any decision"
-3,9449,0.37517197587046247,0.4222327511140706,"post-hoc check only, not used for any decision"
-4,1633,0.25719534598897736,0.4222327511140706,"post-hoc check only, not used for any decision"

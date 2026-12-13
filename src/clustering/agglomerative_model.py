@@ -17,12 +17,16 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 # pyrefly: ignore[missing-import]
+import joblib
+# pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
 from sklearn.cluster import AgglomerativeClustering
 from sklearn.metrics import pairwise_distances_argmin
 
+from src.clustering.plots import plot_dendrogram
 from src.evaluation.clustering_metrics import as_dense, internal_scores, resolve_path, results_row
+from src.tuning.clustering_search import grid_search
 
 ALGORITHM = "agglomerative"
 
@@ -140,4 +144,87 @@ def run_agglomerative_baseline(
         "scores": scores,
         "row": row,
         "params": params,
+    }
+
+
+def run_agglomerative_optimized(
+    X,
+    cfg: Mapping,
+    features_used: Sequence[str] | None = None,
+    output_dir: str | Path | None = None,
+    artifact_dir: str | Path | None = None,
+) -> dict:
+    """Grid-search AgglomerativeClustering over (n_clusters x linkage) on sample_size rows."""
+    c = clustering_cfg(cfg)
+    seed = int(c["seed"])
+    agg_cfg = c["agglomerative"]
+    sample_size = int(agg_cfg["sample_size"])
+    dendro_size = int(agg_cfg.get("dendrogram_sample", 2000))
+    X = as_dense(X)
+
+    out_dir = resolve_path(output_dir if output_dir is not None else c.get("output_dir", "outputs/clustering"))
+    art_dir = resolve_path(artifact_dir if artifact_dir is not None else c.get("artifact_dir", "artifacts/clustering"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    sample_idx = sample_indices(X.shape[0], sample_size, seed)
+    pd.DataFrame({"sample_idx": sample_idx}).to_csv(out_dir / "agglomerative_sample_idx.csv", index=False)
+    X_sample = X[sample_idx]
+
+    grid = {
+        "n_clusters": list(agg_cfg["n_clusters"]),
+        "linkage": list(agg_cfg["linkage"]),
+    }
+
+    trials_df, best = grid_search(
+        fit_fn=lambda p: fit_final(X_sample, p),
+        grid=grid,
+        X=X_sample,
+        seed=seed,
+        sample_size=c.get("silhouette_sample"),
+        selection=c.get("selection"),
+        algorithm=ALGORITHM,
+        output_dir=out_dir,
+    )
+
+    best_params = dict(best["params"])
+    start = time.perf_counter()
+    model, sample_labels = fit_final(X_sample, best_params)
+    fit_seconds = time.perf_counter() - start
+
+    joblib.dump(model, art_dir / "agglomerative_best.joblib")
+
+    dendro_idx = sample_indices(X.shape[0], dendro_size, seed)
+    plot_dendrogram(X[dendro_idx], out_dir / "figures" / "agglomerative_dendrogram.png")
+
+    all_labels = assign_all_rows(X, sample_idx, sample_labels)
+    scores = internal_scores(X_sample, sample_labels, seed=seed, sample_size=c.get("silhouette_sample"))
+
+    logged_params = {
+        **best_params,
+        "sample_size": int(len(sample_idx)),
+        "scored_on": "sample",
+    }
+    row = results_row(
+        ALGORITHM,
+        "optimized",
+        int(np.unique(sample_labels).size),
+        logged_params,
+        scores,
+        fit_seconds,
+        X.shape[0],
+        features_used,
+        extra_name="sample_size",
+        extra_value=float(len(sample_idx)),
+    )
+    return {
+        "model": model,
+        "labels": all_labels,
+        "sample_labels": sample_labels,
+        "sample_idx": sample_idx,
+        "scores": scores,
+        "row": row,
+        "params": logged_params,
+        "trials_df": trials_df,
+        "best": best,
     }

@@ -8,6 +8,7 @@ clustering:
   selection:
     primary: silhouette
     secondary: davies_bouldin
+    min_cluster_share: 0.02
   kmeans:
     k: [2, 3, 4, 5, 6, 7, 8, 9, 10]
     n_init: [10, 20]
@@ -19,3 +20,8 @@ clustering:
     linkage: [ward, average, complete]
     sample_size: 8000
     dendrogram_sample: 2000
+  hdbscan:
+    min_cluster_size: [100, 150, 200, 250]
+    min_samples: [10, 25, 50]
+    baseline_min_cluster_size: 200
+    sample_size: 8000
