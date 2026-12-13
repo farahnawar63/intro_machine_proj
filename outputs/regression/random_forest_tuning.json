@@ -1,0 +1,20 @@
+{
+    "method": "RandomizedSearchCV, 30 candidates, 5-fold CV, metric RMSE",
+    "space": {
+        "n_estimators": [  100,  200, 300,   400 ],
+        "max_depth": [   null,  10, 20, 30, 40  ],
+        "min_samples_split": [ 2,5, 10 ],
+        "min_samples_leaf": [  1,  2, 4 ],
+        "max_features": [  "sqrt",  0.5,  1.0 ]
+    },
+    "best_params": {
+        "n_estimators": 200,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": 0.5,
+        "max_depth": 40
+    },
+    "best_cv_rmse": 15.137557133451955,
+    "best_cv_mae": 8.452634442612727,
+    "best_cv_r2": 0.8528677749779945
+}

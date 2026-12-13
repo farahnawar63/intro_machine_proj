@@ -1,0 +1,13 @@
+{
+    "method": "GridSearchCV, 5 candidates, 5-fold CV, metric RMSE",
+    "space": {
+        "alpha": [ 0.01, 0.1,  1.0, 10.0, 100.0 ]
+    },
+    "best_params": {
+        "alpha": 0.01
+    },
+    "best_cv_rmse": 20.452011933777796,
+    "best_cv_mae": 13.992823444363605,
+    "best_cv_r2": 0.7314352204228649
+}   
+
