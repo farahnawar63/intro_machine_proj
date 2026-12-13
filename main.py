@@ -142,6 +142,21 @@ def run_cluster(args: argparse.Namespace) -> int:
     print(f"\nOutputs written to {out_dir}")
     return 0
 
+def run_predict(args: argparse.Namespace) -> int:
+    import json
+    from src.inference.predict import predict_adr
+
+    booking_path = Path(args.booking)
+    if not booking_path.is_absolute():
+        booking_path = REPO_ROOT / booking_path
+
+    with open(booking_path, encoding="utf-8") as f:
+        booking = json.load(f)
+
+    prediction = predict_adr(booking)
+    print(f"Predicted ADR: {prediction:.2f}")
+    return 0
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="CSE382 City Hotel project")
@@ -151,7 +166,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_cluster = sub.add_parser("cluster", help="run clustering models")
     p_cluster.add_argument("--algorithm", required=True, choices=[*CLUSTER_DISPATCH, "all"])
     p_cluster.add_argument("--stage", default="baseline", choices=list(CLUSTER_STAGES))
+  
     p_cluster.set_defaults(func=run_cluster)
+
+    p_predict = sub.add_parser("predict", help="make ADR predictions")
+    p_predict.add_argument("--task", required=True, choices=["regression"])
+    p_predict.add_argument("--booking", required=True, help="path to booking JSON file")
+    p_predict.set_defaults(func=run_predict)
+
     return parser
 
 

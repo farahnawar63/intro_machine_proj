@@ -31,8 +31,7 @@ from pathlib import Path
 import numpy as np
 import optuna
 import pandas as pd
-from sklearn.model_selection import (KFold, RandomizedSearchCV, cross_val_score,
-                                     cross_validate)
+from sklearn.model_selection import ( KFold, GridSearchCV, RandomizedSearchCV,cross_val_score, cross_validate)
 
 from src.preprocessing.regression_pipeline import build_regression_pipeline
 
@@ -182,6 +181,74 @@ def tune(name, estimator, space, X, y, n_iter=30, scale=True, log_target=True):
         "train_time_s": elapsed
     }
 
+    return row, search.best_estimator_
+
+def tune_grid(name, estimator, param_grid, X, y,
+              scale=True, log_target=True):
+    """
+    Run GridSearchCV using 5-fold cross-validation.
+
+    Tests every combination in the parameter grid.
+    Selects the best model using RMSE.
+
+    Args:
+        name: Model name.
+        estimator: Machine learning model.
+        param_grid: Parameters to test.
+        X: Training features.
+        y: Training target.
+
+    Returns:
+        Results dictionary and fitted best pipeline.
+    """
+
+    # 1. Build preprocessing and model pipeline
+    pipe = build_regression_pipeline(
+        estimator,
+        scale=scale,
+        log_target=log_target
+    )
+
+    # 2. Add pipeline prefixes to parameter names
+    prefixed_grid = _prefix(param_grid, log_target)
+
+    # 3. Configure GridSearchCV
+    search = GridSearchCV(
+        estimator=pipe,
+        param_grid=prefixed_grid,
+        scoring=SCORING,
+        refit="rmse",
+        cv=CV,
+        n_jobs=-1,
+        verbose=1
+    )
+
+    # 4. Run the search
+    t0 = time.perf_counter()
+    search.fit(X, y)
+    elapsed = round(time.perf_counter() - t0, 1)
+
+    # 5. Get the best combination's CV results
+    i = search.best_index_
+    r = search.cv_results_
+
+    # 6. Prepare results for the CSV
+    row = {
+        "model": name,
+        "stage": "tuned",
+        "best_params": json.dumps(
+            _unprefix(search.best_params_),
+            default=str
+        ),
+        "search_space": json.dumps(_describe(param_grid)),
+        "cv_rmse": -r["mean_test_rmse"][i],
+        "cv_rmse_std": r["std_test_rmse"][i],
+        "cv_mae": -r["mean_test_mae"][i],
+        "cv_r2": r["mean_test_r2"][i],
+        "train_time_s": elapsed
+    }
+
+    # 7. Return results and fitted best model
     return row, search.best_estimator_
 
 

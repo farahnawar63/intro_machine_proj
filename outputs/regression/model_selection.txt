@@ -1,0 +1,18 @@
+ Model Selection
+
+## Selection Criterion
+The selected model is the one with the lowest 5-fold Cross-Validation RMSE.
+
+## Model Comparison
+
+| Model | Tuned CV RMSE |
+|---|---:|
+| Ridge Regression | 20.452 |
+| Random Forest | 15.138 |
+| XGBoost | 14.368 |
+
+## Selected Model: XGBoost Tuned
+
+XGBoost was selected because it achieved the lowest CV RMSE (14.368) among the three tuned regression models.
+
+The test set was not used during model selection. It will be evaluated once after fitting the selected model on the full training set.

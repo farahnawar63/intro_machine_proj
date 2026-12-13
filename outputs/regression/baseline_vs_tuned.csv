@@ -1,0 +1,3 @@
+Model,Baseline_RMSE,Tuned_RMSE,Improvement
+Ridge,20.457442,20.452012,0.005430
+Random Forest,15.537918,15.137557,0.400361
