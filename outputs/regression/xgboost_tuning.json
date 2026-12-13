@@ -1,0 +1,15 @@
+{
+  "method": "Optuna TPE, 40 trials, 5-fold CV, metric RMSE",
+  "space": {
+    "learning_rate": "loguniform(0.01, 0.3)",
+    "max_depth": "int(3, 10)",
+    "subsample": "uniform(0.6, 1.0)",
+    "n_estimators": "int(200, 1000, step=100)"
+  },
+  "best_params": {
+    "learning_rate": 0.030794711648254564,
+    "max_depth": 10,
+    "subsample": 0.7142877191026646,
+    "n_estimators": 1000
+  }
+}
