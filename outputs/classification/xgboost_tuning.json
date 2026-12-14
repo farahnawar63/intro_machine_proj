@@ -1,0 +1,29 @@
+{
+  "model": "xgboost",
+  "optimizer": "Optuna TPESampler(seed=42)",
+  "metric": "cv_f1 (5-fold stratified, train only)",
+  "n_trials": 30,
+  "search_seconds": 261.8,
+  "search_space": {
+    "n_estimators": "int 100-600, step 50",
+    "max_depth": "int 3-10",
+    "learning_rate": "float 0.01-0.3 (log scale)",
+    "subsample": "float 0.6-1.0",
+    "colsample_bytree": "float 0.6-1.0",
+    "min_child_weight": "int 1-10",
+    "scale_pos_weight": [
+      1.0,
+      2.33
+    ]
+  },
+  "best_params": {
+    "n_estimators": 150,
+    "max_depth": 10,
+    "learning_rate": 0.04968680287549252,
+    "subsample": 0.6570257196869731,
+    "colsample_bytree": 0.9229007107058621,
+    "min_child_weight": 3,
+    "scale_pos_weight": 2.33
+  },
+  "best_cv_score": 0.6479
+}
