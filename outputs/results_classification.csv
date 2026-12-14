@@ -1,3 +1,4 @@
 model,stage,params,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_roc_auc,fit_seconds,cv_seconds,n_train,n_test_held_out
 logistic_regression,baseline,"{""C"": 1.0, ""max_iter"": 1000, ""random_state"": 42}",0.7781,0.6714,0.5001,0.5732,0.8304,1.41,12.35,42599,10650
-
+random_forest,baseline,defaults,0.7907,0.6985,0.5295,0.6024,0.8123,1.52,9.44,42114,10651
+xgboost,baseline,defaults,0.7953,0.7086,0.537,0.611,0.8242,1.33,8.22,42114,10651
