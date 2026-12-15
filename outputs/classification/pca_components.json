@@ -1,0 +1,12 @@
+{
+  "n_features_after_preprocessing": 63,
+  "variance_target": 0.95,
+  "n_components": 19,
+  "variance_kept": 0.9538,
+  "components_for_80_90_95_99": {
+    "0.8": 11,
+    "0.9": 15,
+    "0.95": 19,
+    "0.99": 32
+  }
+}
