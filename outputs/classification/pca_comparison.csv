@@ -1,0 +1,5 @@
+model,features,n_features,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_roc_auc
+random_forest,original,21,0.7783,0.617,0.6849,0.6492,0.8265
+random_forest,pca_19,19,0.7678,0.6088,0.6284,0.6184,0.7979
+xgboost,original,21,0.7742,0.6076,0.6938,0.6479,0.8283
+xgboost,pca_19,19,0.7636,0.5979,0.6429,0.6196,0.8018
