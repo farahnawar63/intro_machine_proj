@@ -142,9 +142,84 @@ def run_cluster(args: argparse.Namespace) -> int:
     print(f"\nOutputs written to {out_dir}")
     return 0
 
+
+# --------------------------------------------------------------------------- #
+# Classification (owner: Habiba; predict_cancel: Farah)
+# --------------------------------------------------------------------------- #
+# model name -> module with build_model(params), search_space(trial), SEARCH_SPACE_DESC
+CLASSIFICATION_MODELS = {
+    "random_forest": "src.classification.random_forest",
+    "xgboost": "src.classification.xgb_classifier",
+}
+
+
+def _classification_models(name: str) -> dict:
+    names = list(CLASSIFICATION_MODELS) if name == "all" else [name]
+    return {n: importlib.import_module(CLASSIFICATION_MODELS[n]) for n in names}
+
+
+def _classification_data():
+    from src.classification.temp_preprocessing import prepare_classification_data
+    return prepare_classification_data()
+
+
+def run_classification_train(args: argparse.Namespace) -> int:
+    """Baseline (untuned) 5-fold CV for each model; rows go to outputs/results_classification.csv."""
+    from src.classification.experiment import baseline, log_result
+
+    X_train, X_test, y_train, _ = _classification_data()
+    for name, module in _classification_models(args.model).items():
+        row = baseline(name, module.build_model, X_train, y_train, n_test=len(X_test))
+        log_result(row)
+        print(f"{name} baseline: CV F1={row['cv_f1']:.4f}  ROC-AUC={row['cv_roc_auc']:.4f}")
+    return 0
+
+
+def run_classification_tune(args: argparse.Namespace) -> int:
+    """Optuna tuning (CV F1, train data only) for each model."""
+    from src.classification.experiment import log_result, tune_optuna
+
+    X_train, X_test, y_train, _ = _classification_data()
+    for name, module in _classification_models(args.model).items():
+        row, _ = tune_optuna(name, module.build_model, module.search_space, X_train, y_train,
+                             n_trials=args.trials, n_test=len(X_test),
+                             space_desc=module.SEARCH_SPACE_DESC)
+        log_result(row)
+        print(f"{name} tuned: CV F1={row['cv_f1']:.4f}  best params={row['params']}")
+    return 0
+
+
+def run_classification_evaluate(args: argparse.Namespace) -> int:
+    """Select the model by CV, evaluate it ONCE on the test set, save the pipeline to artifacts/."""
+    import matplotlib
+    matplotlib.use("Agg")   # save the plots to files without opening windows
+    from src.classification.select_and_save import final_test, select_best
+
+    X_train, X_test, y_train, y_test = _classification_data()
+    choice = select_best(n_train=len(X_train))
+    print(f"Selected by CV: {choice['model']} (rule: {choice['rule']})")
+    report = final_test(choice, X_train, y_train, X_test, y_test)
+    print("Test set:", {k: v for k, v in report["test"].items() if k != "confusion_matrix"})
+    print("Saved:", report["artifact"])
+    return 0
+
+
+def run_task_command(args: argparse.Namespace) -> int:
+    """train / tune / evaluate: dispatch on --task (other pairs can add their task here)."""
+    handlers = {
+        ("train", "classification"): run_classification_train,
+        ("tune", "classification"): run_classification_tune,
+        ("evaluate", "classification"): run_classification_evaluate,
+    }
+    handler = handlers.get((args.command, args.task))
+    if handler is None:
+        print(f"Not implemented yet: {args.command} --task {args.task}", file=sys.stderr)
+        return 2
+    return handler(args)
+
+
 def run_predict(args: argparse.Namespace) -> int:
     import json
-    from src.inference.predict import predict_adr
 
     booking_path = Path(args.booking)
     if not booking_path.is_absolute():
@@ -153,6 +228,13 @@ def run_predict(args: argparse.Namespace) -> int:
     with open(booking_path, encoding="utf-8") as f:
         booking = json.load(f)
 
+    if args.task == "classification":
+        from src.inference.predict_classification import predict_cancel   # Farah
+        label, probability = predict_cancel(booking)
+        print(f"Predicted IsCanceled: {label} (probability of cancellation: {probability:.2%})")
+        return 0
+
+    from src.inference.predict import predict_adr
     prediction = predict_adr(booking)
     print(f"Predicted ADR: {prediction:.2f}")
     return 0
@@ -169,10 +251,21 @@ def build_parser() -> argparse.ArgumentParser:
   
     p_cluster.set_defaults(func=run_cluster)
 
-    p_predict = sub.add_parser("predict", help="make ADR predictions")
-    p_predict.add_argument("--task", required=True, choices=["regression"])
+    p_predict = sub.add_parser("predict", help="predict ADR or IsCanceled for one booking")
+    p_predict.add_argument("--task", required=True, choices=["regression", "classification"])
     p_predict.add_argument("--booking", required=True, help="path to booking JSON file")
     p_predict.set_defaults(func=run_predict)
+
+    for command, help_text in [("train", "baseline models with 5-fold CV"),
+                               ("tune", "Optuna hyperparameter tuning"),
+                               ("evaluate", "select by CV, test once, save the pipeline")]:
+        p = sub.add_parser(command, help=help_text)
+        p.add_argument("--task", required=True, choices=["classification"])
+        if command != "evaluate":
+            p.add_argument("--model", default="all", choices=[*CLASSIFICATION_MODELS, "all"])
+        if command == "tune":
+            p.add_argument("--trials", type=int, default=30)
+        p.set_defaults(func=run_task_command)
 
     return parser
 
