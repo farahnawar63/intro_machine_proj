@@ -1,3 +1,6 @@
 model,stage,params,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_roc_auc,fit_seconds,cv_seconds,n_train,n_test_held_out
 logistic_regression,baseline,"{""C"": 1.0, ""max_iter"": 1000, ""random_state"": 42}",0.7781,0.6714,0.5001,0.5732,0.8304,1.41,12.35,42599,10650
-
+random_forest,baseline,defaults,0.7907,0.6985,0.5295,0.6024,0.8123,1.43,9.22,42114,10651
+random_forest,tuned,"{""n_estimators"": 400, ""max_depth"": 24, ""min_samples_leaf"": 4, ""max_features"": ""sqrt"", ""class_weight"": ""balanced""}",0.7783,0.617,0.6849,0.6492,0.8265,3.8,25.32,42114,10651
+xgboost,tuned,"{""n_estimators"": 150, ""max_depth"": 10, ""learning_rate"": 0.04968680287549252, ""subsample"": 0.6570257196869731, ""colsample_bytree"": 0.9229007107058621, ""min_child_weight"": 3, ""scale_pos_weight"": 2.33}",0.7742,0.6076,0.6938,0.6479,0.8283,1.73,10.18,42114,10651
+xgboost,baseline,defaults,0.7953,0.7086,0.537,0.611,0.8242,1.2,7.83,42114,10651
