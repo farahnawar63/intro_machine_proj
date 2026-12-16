@@ -39,12 +39,15 @@ project/
 │   │   ├── clean.py
 │   │   ├── regression_pipeline.py
 │   │   ├── clustering_preprocessing.py
-│   │   ├── reg data load&split & eda.py
 │   │   └── Classification_v2.ipynb
 │   ├── features/
 │   │   └── clustering_features.py
 │   ├── regression/
-│   │   └── ridgeregressionmodle .py
+│   │   ├── regression_models.py
+│   │   ├── ridge_model.py, ridge_tuning.py
+│   │   ├── random_forest_model.py, random_forest_tuning.py
+│   │   ├── xgboost_model.py, xgboost_tuning.py
+│   │   └── train_final.py
 │   ├── classification/
 │   │   └── Logistic_Regression.ipynb
 │   ├── clustering/
@@ -63,7 +66,8 @@ project/
 ├── outputs/
 │   ├── cleaning_log.md
 │   ├── regression_features.md
-│   ├── results_regression.csv
+│   ├── regression/
+│   │   └── results_regression.csv
 │   ├── results_classification.csv
 │   ├── classifcation/
 │   └── clustering/
@@ -99,8 +103,26 @@ python -m pip install -r requirements.txt
 # Run shared deterministic data cleaning and write outputs/cleaning_log.md
 python -m src.preprocessing.clean --input data/H2.csv
 
-# Run Task A (Regression — Ridge Baseline with 5-Fold CV on 80% train split)
-python "src/regression/ridgeregressionmodle .py"
+# Run Task A (Regression)
+# Rebuild the final XGBoost model. Run this once after cloning,
+# because the saved model is not in GitHub.
+python -m src.regression.train_final
+
+# Predict ADR for one booking
+python main.py predict --task regression --booking data/sample_booking.json
+
+# Open the regression page
+python -m streamlit run src/app/page_regression.py
+
+# Optional: rerun the regression baselines and tuning (the results are already saved).
+# Each script adds a new row to outputs/regression/results_regression.csv,
+# so delete the old row for that model and stage first.
+python -m src.regression.ridge_model
+python -m src.regression.random_forest_model
+python -m src.regression.xgboost_model
+python -m src.regression.ridge_tuning
+python -m src.regression.random_forest_tuning
+python -m src.regression.xgboost_tuning
 
 # Run Task B (Classification — Logistic Regression Baseline notebook)
 # Open and execute all cells in: src/classification/Logistic_Regression.ipynb
