@@ -142,6 +142,23 @@ def run_cluster(args: argparse.Namespace) -> int:
     print(f"\nOutputs written to {out_dir}")
     return 0
 
+
+def run_regression_train(args: argparse.Namespace) -> int:
+    """Rebuild the final regression model from the saved best parameters."""
+    from src.regression.train_final import train_final
+
+    train_final()
+    return 0
+
+
+def run_task_command(args: argparse.Namespace) -> int:
+    """Pick the function for the command and task (other tasks can be added here)."""
+    handlers = {
+        ("train", "regression"): run_regression_train,
+    }
+    return handlers[(args.command, args.task)](args)
+
+
 def run_predict(args: argparse.Namespace) -> int:
     import json
     from src.inference.predict import predict_adr
@@ -173,6 +190,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_predict.add_argument("--task", required=True, choices=["regression"])
     p_predict.add_argument("--booking", required=True, help="path to booking JSON file")
     p_predict.set_defaults(func=run_predict)
+
+    p_train = sub.add_parser("train", help="train and save the final model")
+    p_train.add_argument("--task", required=True, choices=["regression"])
+    p_train.set_defaults(func=run_task_command)
 
     return parser
 

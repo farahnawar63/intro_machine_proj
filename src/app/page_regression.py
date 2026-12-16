@@ -168,7 +168,8 @@ def show_selected(df):
 def show_form(best):
     """Section 8: booking form that calls predict_adr."""
     st.subheader("Predict ADR for a New Booking")
-    st.caption("Only fields known at booking time are asked for.")
+    st.caption("For a new booking, leave 'Booking changes' and 'Days in "
+               "waiting list' at 0. They are only known later.")
 
     if not DATA_PATH.exists():
         st.warning("data/H2.csv not found, so the form can't load its options.")

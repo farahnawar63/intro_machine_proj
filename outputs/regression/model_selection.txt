@@ -15,4 +15,12 @@ The selected model is the one with the lowest 5-fold Cross-Validation RMSE.
 
 XGBoost was selected because it achieved the lowest CV RMSE (14.368) among the three tuned regression models.
 
-The test set was not used during model selection. It will be evaluated once after fitting the selected model on the full training set.
+The test set was not used during model selection. It was used for the final score, after fitting the selected model on the full training set.
+
+## Final Test Result
+
+| MAE | RMSE | R2 |
+|---:|---:|---:|
+| 8.132 | 14.855 | 0.860 |
+
+The test RMSE is close to the CV RMSE (14.368), so there is no sign of strong overfitting to the CV folds.

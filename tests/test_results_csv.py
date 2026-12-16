@@ -25,6 +25,11 @@ def test_results_columns(results):
         assert col in results.columns
 
 
+def test_params_and_training_time_are_filled(results):
+    assert results["BestParams"].notna().all()
+    assert (results["TrainTimeSec"] > 0).all()
+
+
 def test_every_model_has_baseline_and_tuned(results):
     for model in MODELS:
         stages = results.loc[results["Model"] == model, "Stage"].tolist()

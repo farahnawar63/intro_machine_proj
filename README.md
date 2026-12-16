@@ -47,7 +47,9 @@ project/
 │   │   ├── ridge_model.py, ridge_tuning.py
 │   │   ├── random_forest_model.py, random_forest_tuning.py
 │   │   ├── xgboost_model.py, xgboost_tuning.py
-│   │   └── train_final.py
+│   │   ├── train_final.py
+│   │   ├── training_times.py
+│   │   └── leakage_check.py
 │   ├── classification/
 │   │   └── Logistic_Regression.ipynb
 │   ├── clustering/
@@ -106,7 +108,7 @@ python -m src.preprocessing.clean --input data/H2.csv
 # Run Task A (Regression)
 # Rebuild the final XGBoost model. Run this once after cloning,
 # because the saved model is not in GitHub.
-python -m src.regression.train_final
+python main.py train --task regression
 
 # Predict ADR for one booking
 python main.py predict --task regression --booking data/sample_booking.json
@@ -123,6 +125,12 @@ python -m src.regression.xgboost_model
 python -m src.regression.ridge_tuning
 python -m src.regression.random_forest_tuning
 python -m src.regression.xgboost_tuning
+
+# Optional: fill in best parameters and training time in the results table
+python -m src.regression.training_times
+
+# Optional: check how much the model depends on columns that can change after booking
+python -m src.regression.leakage_check
 
 # Run Task B (Classification — Logistic Regression Baseline notebook)
 # Open and execute all cells in: src/classification/Logistic_Regression.ipynb
