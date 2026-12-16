@@ -67,7 +67,7 @@ To ensure model integrity and prevent data leakage, we assume the prediction is 
 5. **Keeping training and test data apart**:
    * Cleaning uses fixed rules and runs before the split. Exact duplicates are removed first, so the same row cannot be in both sets.
    * Imputing, rare-level grouping, encoding and scaling are inside the pipeline, so they are fitted again on the training part of every CV fold.
-   * Tuning and model selection use CV on the training set. The test set is only used for the final score.
+   * Tuning and model selection use CV on the training set, not the test set. The test set was used to score each tuned model: Ridge and Random Forest first, then XGBoost after it was added. These scores were not used to choose the model.
 
 ---
 
