@@ -167,7 +167,7 @@ def _classification_models(name: str) -> dict:
 
 
 def _classification_data():
-    from src.classification.temp_preprocessing import prepare_classification_data
+    from src.preprocessing.classification_preprocessing import prepare_classification_data
     return prepare_classification_data()
 
 

@@ -20,8 +20,7 @@ from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
 
 from src.classification.experiment import ROOT, SEED, cv_scores
-# TEMPORARY: switch to src.preprocessing.classification_preprocessing when Farah pushes it
-from src.classification.temp_preprocessing import build_preprocessor
+from src.preprocessing.classification_preprocessing import build_preprocessor
 
 VERSION = "df2"
 KIND = "lin"
