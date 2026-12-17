@@ -5,6 +5,7 @@ import joblib
 # pyrefly: ignore[missing-import]
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
@@ -29,9 +30,31 @@ BINARY_NUMERIC = ["IsRepeatedGuest", "HasPreviousCancellation"]
 PLAIN_NUMERIC = [
     c for c in CLUSTER_NUMERIC if c not in LOG_COLUMNS and c not in BINARY_NUMERIC
 ]
-# Columns clipped at the 99th percentile inside load_clustering_frame().
+# Columns clipped at the 99th percentile (both in load_clustering_frame for
+# clean profiles and inside the saved ColumnTransformer for inference).
 CLIP_COLUMNS = ["ADR", "LeadTime"]
 CLIP_QUANTILE = 0.99
+CLIP_LOG_COLUMNS = [c for c in LOG_COLUMNS if c in CLIP_COLUMNS]
+OTHER_LOG_COLUMNS = [c for c in LOG_COLUMNS if c not in CLIP_COLUMNS]
+
+
+class PercentileClipper(BaseEstimator, TransformerMixin):
+    """Cap each numeric column at its fitted upper quantile (safe for saved inference)."""
+
+    def __init__(self, quantile: float = CLIP_QUANTILE):
+        self.quantile = quantile
+
+    def fit(self, X, y=None):
+        arr = np.asarray(X, dtype=float)
+        self.upper_bounds_ = np.nanquantile(arr, self.quantile, axis=0)
+        return self
+
+    def transform(self, X):
+        arr = np.asarray(X, dtype=float)
+        return np.clip(arr, a_min=None, a_max=self.upper_bounds_)
+
+    def get_feature_names_out(self, input_features=None):
+        return np.asarray(input_features, dtype=object)
 
 # Read the raw data and clean it.
 def _read_raw(path: Path) -> pd.DataFrame:
@@ -93,10 +116,16 @@ def load_clustering_frame(path=None):
 
 
 def build_clustering_preprocessor() -> ColumnTransformer:
+    clip_log_numeric = Pipeline([
+        ("impute", SimpleImputer(strategy="median")),
+        ("clip", PercentileClipper(quantile=CLIP_QUANTILE)),
+        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+        ("scale", StandardScaler()),
+    ])
     log_numeric = Pipeline([
         ("impute", SimpleImputer(strategy="median")),
         ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
-        ("scale", StandardScaler()), 
+        ("scale", StandardScaler()),
     ])
     plain_numeric = Pipeline([
         ("impute", SimpleImputer(strategy="median")),
@@ -112,7 +141,8 @@ def build_clustering_preprocessor() -> ColumnTransformer:
     ])
     return ColumnTransformer(
         transformers=[
-            ("log_num", log_numeric, LOG_COLUMNS),
+            ("clip_log_num", clip_log_numeric, CLIP_LOG_COLUMNS),
+            ("log_num", log_numeric, OTHER_LOG_COLUMNS),
             ("num", plain_numeric, PLAIN_NUMERIC),
             ("bin_num", binary_numeric, BINARY_NUMERIC),
             ("cat", categorical, CLUSTER_CATEGORICAL),

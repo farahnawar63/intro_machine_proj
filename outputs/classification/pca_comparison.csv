@@ -1,4 +1,11 @@
 model,features,n_features,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_roc_auc
+<<<<<<< HEAD
 logistic_regression,original,63,0.7063,0.5069,0.6999,0.588,0.7706
 logistic_regression,pca_19,19,0.654,0.4521,0.7338,0.5595,0.7446
 logistic_regression,lda_1,1,0.6722,0.4701,0.7446,0.5763,0.7693
+=======
+random_forest,original,21,0.7783,0.617,0.6849,0.6492,0.8265
+random_forest,pca_19,19,0.7678,0.6088,0.6284,0.6184,0.7979
+xgboost,original,21,0.7742,0.6076,0.6938,0.6479,0.8283
+xgboost,pca_19,19,0.7636,0.5979,0.6429,0.6196,0.8018
+>>>>>>> e3d5fe0ba67f8edc73eb6b74ea9ac99fb6aac469
