@@ -6,8 +6,7 @@ search_space(trial)      -> hyperparameters Optuna tries during tuning
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 
-# TEMPORARY: switch to src.preprocessing.classification_preprocessing when Farah pushes it
-from src.classification.temp_preprocessing import build_preprocessor
+from src.preprocessing.classification_preprocessing import build_preprocessor
 
 NAME = "random_forest"
 VERSION = "df2"   # clean feature set (leakage columns removed)

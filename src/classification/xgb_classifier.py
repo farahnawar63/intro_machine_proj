@@ -1,16 +1,15 @@
 """XGBoost classifier for IsCanceled (owner: Habiba).
 
-build_model(params=None) -> Pipeline (Farah's preprocessing + XGBClassifier)
-search_space(trial)      -> hyperparameters Optuna tries during tuning
+build_model(params=None, version="df2") -> Pipeline (Farah's preprocessing + XGBClassifier)
+search_space(trial)                     -> hyperparameters Optuna tries during tuning
 """
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
-# TEMPORARY: switch to src.preprocessing.classification_preprocessing when Farah pushes it
-from src.classification.temp_preprocessing import build_preprocessor
+from src.preprocessing.classification_preprocessing import build_preprocessor
 
 NAME = "xgboost"
-VERSION = "df2"   # clean feature set (leakage columns removed)
+VERSION = "df2"   # clean feature set (leakage columns removed); "df" is used only for the leakage comparison
 KIND = "tree"     # trees: label encoding, no scaling
 SEED = 42
 
@@ -19,16 +18,17 @@ SEED = 42
 POS_WEIGHT = round(0.70 / 0.30, 2)
 
 
-def build_model(params=None):
+def build_model(params=None, version=VERSION):
     """Preprocessing + XGBoost in one Pipeline.
 
     params=None -> baseline: XGBoost defaults (only the seed and n_jobs are set).
     params=dict -> tuned: the best values found by Optuna.
+    version     -> "df2" (clean, default) or "df" (all columns, leakage comparison only).
     """
     params = params or {}
     model = XGBClassifier(random_state=SEED, n_jobs=-1, **params)
     return Pipeline([
-        ("prep", build_preprocessor(VERSION, KIND)),
+        ("prep", build_preprocessor(version, KIND)),
         ("model", model),
     ])
 

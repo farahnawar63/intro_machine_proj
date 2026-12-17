@@ -1,0 +1,60 @@
+{
+  "model": "xgboost",
+  "params": {
+    "n_estimators": 150,
+    "max_depth": 10,
+    "learning_rate": 0.04968680287549252,
+    "subsample": 0.6570257196869731,
+    "colsample_bytree": 0.9229007107058621,
+    "min_child_weight": 3,
+    "scale_pos_weight": 2.33
+  },
+  "cv": {
+    "cv_accuracy": 0.7742,
+    "cv_precision": 0.6076,
+    "cv_recall": 0.6938,
+    "cv_f1": 0.6479,
+    "cv_f1_not_canceled": 0.8338,
+    "cv_roc_auc": 0.8283
+  },
+  "candidates": [
+    {
+      "model": "random_forest",
+      "cv_f1": 0.6492,
+      "cv_roc_auc": 0.8265
+    },
+    {
+      "model": "xgboost",
+      "cv_f1": 0.6479,
+      "cv_roc_auc": 0.8283
+    },
+    {
+      "model": "logistic_regression_df2",
+      "cv_f1": 0.588,
+      "cv_roc_auc": 0.7706
+    }
+  ],
+  "tied_with": [
+    "random_forest"
+  ],
+  "rule": "highest CV F1; models within 0.005 F1 of the best are tied and the tie is broken by higher CV ROC-AUC",
+  "test": {
+    "accuracy": 0.7738,
+    "precision": 0.6033,
+    "recall": 0.7046,
+    "f1": 0.65,
+    "f1_not_canceled": 0.8329,
+    "roc_auc": 0.8339,
+    "pr_auc": 0.7217,
+    "confusion_matrix": {
+      "TN": 6005,
+      "FP": 1471,
+      "FN": 938,
+      "TP": 2237
+    }
+  },
+  "n_train": 42114,
+  "n_test": 10651,
+  "decision_threshold": 0.5,
+  "artifact": "artifacts\\classification_best.joblib"
+}

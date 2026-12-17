@@ -34,8 +34,8 @@ ARTIFACT = ROOT / "artifacts" / "classification_best.joblib"
 MODEL_MODULES = {
     "random_forest": "src.classification.random_forest",
     "xgboost": "src.classification.xgb_classifier",
-    "logistic_regression": "src.classification.logistic_regression",   # Farah
-}
+    "logistic_regression_df2": "src.classification.logistic_regression",   # Farah
+    }
 
 
 def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
@@ -45,7 +45,9 @@ def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
     an older preprocessing / split are not compared with the current ones.
     """
     table = pd.read_csv(path)
-    tuned = table[table["stage"] == "tuned"]
+    # only deployable models: the clean (df2) versions listed in MODEL_MODULES;
+    # comparison runs such as "xgboost_df" (leaky feature set) are never selected
+    tuned = table[(table["stage"] == "tuned") & table["model"].isin(MODEL_MODULES)]
     if n_train is not None:
         tuned = tuned[tuned["n_train"] == n_train]
     if tuned.empty:
@@ -59,7 +61,8 @@ def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
         "model": winner["model"],
         "params": json.loads(winner["params"]),
         "cv": {k: float(winner[k]) for k in
-               ["cv_accuracy", "cv_precision", "cv_recall", "cv_f1", "cv_roc_auc"]},
+               ["cv_accuracy", "cv_precision", "cv_recall", "cv_f1",
+                "cv_f1_not_canceled", "cv_roc_auc"] if k in winner and pd.notna(winner[k])},
         "candidates": tuned[["model", "cv_f1", "cv_roc_auc"]].to_dict("records"),
         "tied_with": [m for m in tied["model"] if m != winner["model"]],
         "rule": (f"highest CV F1; models within {TIE_MARGIN} F1 of the best are tied "
@@ -81,6 +84,7 @@ def final_test(choice: dict, X_train, y_train, X_test, y_test) -> dict:
         "precision": precision_score(y_test, predicted),
         "recall": recall_score(y_test, predicted),
         "f1": f1_score(y_test, predicted),
+        "f1_not_canceled": f1_score(y_test, predicted, pos_label=0),
         "roc_auc": roc_auc_score(y_test, probability),
         "pr_auc": average_precision_score(y_test, probability),
         "confusion_matrix": {"TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp)},

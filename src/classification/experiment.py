@@ -19,6 +19,7 @@ from pathlib import Path
 
 import optuna
 import pandas as pd
+from sklearn.metrics import f1_score, make_scorer
 from sklearn.model_selection import StratifiedKFold, cross_validate
 
 SEED = 42
@@ -33,6 +34,7 @@ SCORING = {
     "precision": "precision",
     "recall": "recall",
     "f1": "f1",
+    "f1_not_canceled": make_scorer(f1_score, pos_label=0),   # F1 of class 0 (not canceled)
     "roc_auc": "roc_auc",
 }
 
@@ -47,7 +49,7 @@ TUNING_METRIC = "f1"
 # Same columns as the existing outputs/results_classification.csv
 COLUMNS = [
     "model", "stage", "params",
-    "cv_accuracy", "cv_precision", "cv_recall", "cv_f1", "cv_roc_auc",
+    "cv_accuracy", "cv_precision", "cv_recall", "cv_f1", "cv_f1_not_canceled", "cv_roc_auc",
     "fit_seconds", "cv_seconds", "n_train", "n_test_held_out",
 ]
 
@@ -112,6 +114,19 @@ def tune_optuna(name, build_model, space_fn, X, y, n_trials=30, metric=TUNING_ME
     return row, study
 
 
+def rescore(name, build_model, X, y, n_test=None) -> dict:
+    """Re-run CV for an already tuned model with its saved best params (no new tuning).
+
+    Used to fill new metric columns without repeating the Optuna search.
+    """
+    with open(TUNING_DIR / f"{name}_tuning.json", encoding="utf-8") as fh:
+        best = json.load(fh)["best_params"]
+    row = {"model": name, "stage": "tuned", "params": json.dumps(best, default=str)}
+    row.update(cv_scores(build_model(best), X, y))
+    row.update({"n_train": len(X), "n_test_held_out": n_test})
+    return row
+
+
 def log_result(row: dict, path: Path = RESULTS_CSV) -> pd.DataFrame:
     """Write the row to the results CSV.
 
@@ -123,6 +138,6 @@ def log_result(row: dict, path: Path = RESULTS_CSV) -> pd.DataFrame:
     if path.exists():
         old = pd.read_csv(path)
         same = (old["model"] == row["model"]) & (old["stage"] == row["stage"])
-        new = pd.concat([old[~same], new], ignore_index=True)
+        new = pd.concat([old[~same], new], ignore_index=True)[COLUMNS]
     new.to_csv(path, index=False)
     return new
