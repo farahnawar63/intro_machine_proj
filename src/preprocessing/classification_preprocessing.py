@@ -11,9 +11,7 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 RANDOM_STATE = 42
 DATA_PATH = Path(__file__).resolve().parents[2] / 'data' / 'H2.csv'
 
-# --------------------------------------------------------------------------- #
-# Columns and versions (notebook section 7.1)
-# --------------------------------------------------------------------------- #
+
 NUMERIC_COLS = [
     'LeadTime', 'ArrivalDateYear', 'ArrivalDateWeekNumber', 'ArrivalDateDayOfMonth',
     'StaysInWeekendNights', 'StaysInWeekNights', 'Adults', 'Children', 'Babies',
@@ -55,11 +53,8 @@ VERSIONS = {
 }
 
 
-# --------------------------------------------------------------------------- #
-# Data: load, remove duplicates, split, drop invalid TRAIN rows (sections 2-6)
-# --------------------------------------------------------------------------- #
+
 def prepare_classification_data(path=DATA_PATH):
-    """Return X_train, X_test, y_train, y_test exactly as in the notebook."""
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
     df = df.drop(columns=['ReservationStatus', 'ReservationStatusDate'])
     df = df[~df.duplicated()]
@@ -69,7 +64,7 @@ def prepare_classification_data(path=DATA_PATH):
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=RANDOM_STATE)
 
-    # Drop invalid rows from the training data only; the test set keeps every row.
+   
     text = X_train.apply(lambda s: s.str.strip())
     numbers = text[NUMERIC_COLS].apply(pd.to_numeric, errors='coerce')
     missing = text.isin(['NULL', ''])
@@ -85,9 +80,7 @@ def prepare_classification_data(path=DATA_PATH):
     return X_train[~to_drop], X_test, y_train[~to_drop], y_test
 
 
-# --------------------------------------------------------------------------- #
-# Cleaning step (section 7.2)
-# --------------------------------------------------------------------------- #
+
 class Cleaner(BaseEstimator, TransformerMixin):
     def __init__(self, drop=(), cyclical=False):
         self.drop = drop
@@ -138,11 +131,9 @@ class Cleaner(BaseEstimator, TransformerMixin):
         return data.drop(columns=list(PERIODS))
 
 
-# --------------------------------------------------------------------------- #
-# Encoding and scaling (section 7.3)
-# --------------------------------------------------------------------------- #
+
 def build_preprocessor(version, kind):
-    """version: 'df' (all columns) or 'df2' (clean). kind: 'lin' or 'tree'."""
+    
     drop = VERSIONS[version]
 
     def keep(cols):
