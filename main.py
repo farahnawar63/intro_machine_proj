@@ -143,6 +143,14 @@ def run_cluster(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_regression_train(args: argparse.Namespace) -> int:
+    """Rebuild the final regression model from the saved best parameters."""
+    from src.regression.train_final import train_final
+
+    train_final()
+    return 0
+
+
 # --------------------------------------------------------------------------- #
 # Classification (owner: Habiba; predict_cancel: Farah)
 # --------------------------------------------------------------------------- #
@@ -205,8 +213,9 @@ def run_classification_evaluate(args: argparse.Namespace) -> int:
 
 
 def run_task_command(args: argparse.Namespace) -> int:
-    """train / tune / evaluate: dispatch on --task (other pairs can add their task here)."""
+    """train / tune / evaluate: dispatch on --task."""
     handlers = {
+        ("train", "regression"): run_regression_train,
         ("train", "classification"): run_classification_train,
         ("tune", "classification"): run_classification_tune,
         ("evaluate", "classification"): run_classification_evaluate,
@@ -240,6 +249,13 @@ def run_predict(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_app(args: argparse.Namespace) -> int:
+    import subprocess
+
+    app_path = REPO_ROOT / "app.py"
+    return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app_path)])
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="CSE382 City Hotel project")
     parser.add_argument("--config", default="config.yaml", help="path to config.yaml")
@@ -256,8 +272,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_predict.add_argument("--booking", required=True, help="path to booking JSON file")
     p_predict.set_defaults(func=run_predict)
 
-    for command, help_text in [("train", "baseline models with 5-fold CV"),
-                               ("tune", "Optuna hyperparameter tuning"),
+    p_train = sub.add_parser("train", help="train baseline or final model")
+    p_train.add_argument("--task", required=True, choices=["regression", "classification"])
+    p_train.add_argument("--model", default="all", choices=[*CLASSIFICATION_MODELS, "all"])
+    p_train.set_defaults(func=run_task_command)
+
+    for command, help_text in [("tune", "Optuna hyperparameter tuning"),
                                ("evaluate", "select by CV, test once, save the pipeline")]:
         p = sub.add_parser(command, help=help_text)
         p.add_argument("--task", required=True, choices=["classification"])
@@ -266,6 +286,9 @@ def build_parser() -> argparse.ArgumentParser:
         if command == "tune":
             p.add_argument("--trials", type=int, default=30)
         p.set_defaults(func=run_task_command)
+
+    p_app = sub.add_parser("app", help="launch the unified Streamlit application")
+    p_app.set_defaults(func=run_app)
 
     return parser
 

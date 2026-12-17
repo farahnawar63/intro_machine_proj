@@ -2,21 +2,20 @@
 
 **Repository URL:** [`https://github.com/farahnawar63/intro_machine_proj`](https://github.com/farahnawar63/intro_machine_proj)  
 **Branch:** `main`  
-**Milestone 1 Commit SHA:** `9f245fd416db302d2b88ce0128aea9403bd45e9b`  
 **Dataset:** City Hotel Booking Demand (`data/H2.csv` — 79,330 bookings, 31 source variables)  
 
 ---
 
 ## 1. Team Members, IDs & Task Ownership
 
-| Pair | Task | Student ID | Full Name | GitHub Account | Primary Contributions (Milestone 1) |
+| Pair | Task | Student ID | Full Name | GitHub Account | Primary Contributions |
 |:---|:---|:---|:---|:---|:---|
-| **Pair 1** | **Task A — Regression (`ADR`)** | `24P0426` | Farida Khaled Mohamed Mohamed ElGanzoury | [`@Farida-ElGanzoury`](https://github.com/Farida-ElGanzoury) | Shared deterministic cleaning (`src/preprocessing/clean.py`), cleaning log (`outputs/cleaning_log.md`), ADR leakage audit (`outputs/regression_features.md`), sklearn pipeline (`src/preprocessing/regression_pipeline.py`) |
-| **Pair 1** | **Task A — Regression (`ADR`)** | `2401393` | Sarah Ayman Anwar Khaled | [`@sarahayman744-bit`](https://github.com/sarahayman744-bit) | Data loading, 80/20 split, exploratory data analysis (`notebooks/ml_pre.ipynb`, `src/preprocessing/reg data load&split & eda.py`), Ridge baseline (`src/regression/ridgeregressionmodle .py`) |
-| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0377` | Farah Mohamed Elsayed Mohamed Nawar | [`@farahnawar63`](https://github.com/farahnawar63) | Repository structure setup, classification cleaning, encoding & EDA (`src/preprocessing/Classification_v2.ipynb`), preprocessed datasets (`outputs/classifcation/`) |
-| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0420` | Habiba Hassan Mostafa Mohamed Dewan | [`@habiba-hassan08`](https://github.com/habiba-hassan08) | Classification preprocessing pipeline, 5-fold Stratified CV setup, and Logistic Regression baseline (`src/classification/Logistic_Regression.ipynb`) |
-| **Pair 3** | **Task C — Clustering (Segmentation)** | `2401701` | Mariam Tarek Mohamed Ali Ghazal | [`@Mariam`](https://github.com/farahnawar63/intro_machine_proj/commits?author=mariamtghazal@gmail.com) | Booking-time clustering feature selection (`src/features/clustering_features.py`), clustering preprocessor (`src/preprocessing/clustering_preprocessing.py`) |
-| **Pair 3** | **Task C — Clustering & Assembly** | `25P0171` | Omar Magdy Abdelmonem Mohamed Mahgoub | [`@omarmagdy000`](https://github.com/omarmagdy000) | Unsupervised metrics (`src/evaluation/clustering_metrics.py`), grid search (`src/tuning/clustering_search.py`), K-Means/GMM/Agglomerative models (`src/clustering/`), CLI (`main.py`), unit tests (`tests/`), figures & report assembly |
+| **Pair 1** | **Task A — Regression (`ADR`)** | `24P0426` | Farida Khaled Mohamed Mohamed ElGanzoury | [`@Farida-ElGanzoury`](https://github.com/Farida-ElGanzoury) | Shared deterministic cleaning (`src/preprocessing/clean.py`), cleaning log, ADR leakage audit (`outputs/regression_features.md`), sklearn pipeline (`src/preprocessing/regression_pipeline.py`), Streamlit dataset & regression pages |
+| **Pair 1** | **Task A — Regression (`ADR`)** | `2401393` | Sarah Ayman Anwar Khaled | [`@sarahayman744-bit`](https://github.com/sarahayman744-bit) | Data loading, 80/20 split, EDA plots (`outputs/eda/`), Ridge / Random Forest / XGBoost baselines & tuning, `predict_adr` inference & tests |
+| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0377` | Farah Mohamed Elsayed Mohamed Nawar | [`@farahnawar63`](https://github.com/farahnawar63) | Repository setup, classification cleaning, encoding & EDA (`src/preprocessing/Classification_v2.ipynb`), preprocessed datasets (`outputs/classifcation/`) |
+| **Pair 2** | **Task B — Classification (`IsCanceled`)** | `24P0420` | Habiba Hassan Mostafa Mohamed Dewan | [`@habiba-hassan08`](https://github.com/habiba-hassan08) | Logistic Regression, Random Forest & XGBoost baselines, Optuna tuning, PCA explained-variance & comparison (`src/classification/`), CLI commands (`train`/`tune`/`evaluate`) |
+| **Pair 3** | **Task C — Clustering (Segmentation)** | `2401701` | Mariam Tarek Mohamed Ali Ghazal | [`@Mariam`](https://github.com/farahnawar63/intro_machine_proj/commits?author=mariamtghazal@gmail.com) | Booking-time feature selection (`src/features/clustering_features.py` — 12→9 features), `PercentileClipper` & preprocessor (`src/preprocessing/clustering_preprocessing.py`), HDBSCAN model (`src/clustering/hdbscan_model.py`), preprocessing tests |
+| **Pair 3** | **Task C — Clustering & App Assembly** | `25P0171` | Omar Magdy Abdelmonem Mohamed Mahgoub | [`@omarmagdy000`](https://github.com/omarmagdy000) | Unsupervised metrics & search (`clustering_metrics.py`, `clustering_search.py`), K-Means / GMM / Agglomerative models & optimization, comparison engine, plots, unified Streamlit app (`app.py`, `page_clustering.py`, `page_classification.py`), CLI (`main.py`), unit tests |
 
 ---
 
@@ -27,55 +26,56 @@ project/
 ├── README.md
 ├── requirements.txt
 ├── config.yaml
-├── main.py
-├── app.py
+├── main.py                              # Unified CLI: cluster | train | tune | evaluate | predict | app
+├── app.py                               # Unified Streamlit application shell
 ├── data/
-│   └── H2.csv
+│   ├── H2.csv
+│   └── sample_booking.json              # Single-booking JSON for CLI inference testing
 ├── notebooks/
-│   └── ml_pre.ipynb
+│   ├── ml_pre.ipynb
+│   └── classification_rf_xgb.ipynb
 ├── src/
-│   ├── data/
 │   ├── preprocessing/
 │   │   ├── clean.py
 │   │   ├── regression_pipeline.py
 │   │   ├── clustering_preprocessing.py
-│   │   ├── reg data load&split & eda.py
 │   │   └── Classification_v2.ipynb
 │   ├── features/
 │   │   └── clustering_features.py
 │   ├── regression/
-│   │   └── ridgeregressionmodle .py
+│   │   ├── regression_models.py, ridge_model.py, random_forest_model.py, xgboost_model.py
+│   │   ├── ridge_tuning.py, random_forest_tuning.py, xgboost_tuning.py
+│   │   └── train_final.py, training_times.py, leakage_check.py
 │   ├── classification/
-│   │   └── Logistic_Regression.ipynb
+│   │   ├── Logistic_Regression.ipynb
+│   │   └── experiment.py, pca.py, random_forest.py, xgb_classifier.py, select_and_save.py
 │   ├── clustering/
-│   │   ├── kmeans_model.py
-│   │   ├── gmm_model.py
-│   │   ├── agglomerative_model.py
-│   │   └── plots.py
+│   │   ├── kmeans_model.py, gmm_model.py, agglomerative_model.py, hdbscan_model.py
+│   │   └── plots.py, compare.py
 │   ├── tuning/
-│   │   └── clustering_search.py
+│   │   ├── search.py                    # Supervised Optuna / random / baseline helper
+│   │   └── clustering_search.py         # Unsupervised grid search (min_cluster_share >= 0.02)
 │   ├── evaluation/
 │   │   └── clustering_metrics.py
 │   ├── inference/
+│   │   └── predict.py                   # predict_adr(booking)
 │   └── app/
-├── artifacts/
-│   └── clustering/
+│       ├── page_dataset.py
+│       ├── page_regression.py
+│       ├── page_classification.py
+│       └── page_clustering.py
+├── artifacts/                           # Local .joblib models & preprocessors (gitignored)
 ├── outputs/
-│   ├── cleaning_log.md
-│   ├── regression_features.md
-│   ├── results_regression.csv
+│   ├── eda/
+│   ├── regression/
+│   ├── classification/
 │   ├── results_classification.csv
-│   ├── classifcation/
 │   └── clustering/
 │       ├── results_clustering.csv
-│       ├── cluster_profiles_*_baseline.csv
-│       ├── posthoc_cancel_rate_*_baseline.csv
+│       ├── comparison_clustering.csv
+│       ├── kmeans/, gmm/, agglomerative/, hdbscan/
 │       └── figures/
-└── tests/
-    ├── test_clustering_infra.py
-    ├── test_kmeans_model.py
-    ├── test_gmm_model.py
-    └── test_agglomerative_model.py
+└── tests/                               # 49 automated pytest unit tests
 ```
 
 ---
@@ -96,20 +96,16 @@ python -m pip install -r requirements.txt
 ## 4. Exact Execution Commands
 
 ```powershell
-# Run shared deterministic data cleaning and write outputs/cleaning_log.md
-python -m src.preprocessing.clean --input data/H2.csv
+# 1. Launch the Unified Streamlit Application (all 3 tasks + live single-booking forms)
+python main.py app
 
-# Run Task A (Regression — Ridge Baseline with 5-Fold CV on 80% train split)
-python "src/regression/ridgeregressionmodle .py"
+# 2. Rebuild local .joblib artifacts before running the app on a fresh clone
+python main.py train --task regression
+python main.py cluster --algorithm all --stage both
 
-# Run Task B (Classification — Logistic Regression Baseline notebook)
-# Open and execute all cells in: src/classification/Logistic_Regression.ipynb
+# 3. Single-booking CLI inference (Regression)
+python main.py predict --task regression --booking data/sample_booking.json
 
-# Run Task C (Clustering — K-Means, GMM, and Agglomerative Baselines)
-python main.py cluster --algorithm kmeans --stage baseline
-python main.py cluster --algorithm gmm --stage baseline
-python main.py cluster --algorithm agglomerative --stage baseline
-
-# Run Automated Unit Test Suite
+# 4. Run Automated Unit Test Suite (49 tests)
 python -m pytest tests/ -v
 ```

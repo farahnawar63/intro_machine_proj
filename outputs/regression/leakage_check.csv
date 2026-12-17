@@ -1,0 +1,4 @@
+Features,MAE,MSE,RMSE,R2
+All columns (final model),8.138,206.64,14.368,0.867
+Without BookingChanges and DaysInWaitingList,8.115,208.157,14.423,0.866
+Also without parking and special requests,8.173,209.951,14.485,0.865

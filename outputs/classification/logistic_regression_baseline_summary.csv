@@ -1,0 +1,3 @@
+model,stage,params,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_f1_neg,cv_roc_auc,fit_seconds,cv_seconds,n_train,n_test_held_out
+logistic_regression_df,baseline,defaults,0.7887,0.708,0.501,0.5867,0.8581,0.8047,2.44,14.63,42114,10651
+logistic_regression_df2,baseline,defaults,0.7744,0.693,0.4423,0.5399,0.8505,0.7713,1.34,8.36,42114,10651
