@@ -34,8 +34,8 @@ ARTIFACT = ROOT / "artifacts" / "classification_best.joblib"
 MODEL_MODULES = {
     "random_forest": "src.classification.random_forest",
     "xgboost": "src.classification.xgb_classifier",
-    "logistic_regression": "src.classification.logistic_regression",   # Farah
-}
+    "logistic_regression_df2": "src.classification.logistic_regression",   # Farah
+    }
 
 
 def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
