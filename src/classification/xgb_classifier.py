@@ -6,8 +6,7 @@ search_space(trial)                     -> hyperparameters Optuna tries during t
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
-# TEMPORARY: switch to src.preprocessing.classification_preprocessing when Farah pushes it
-from src.classification.temp_preprocessing import build_preprocessor
+from src.preprocessing.classification_preprocessing import build_preprocessor
 
 NAME = "xgboost"
 VERSION = "df2"   # clean feature set (leakage columns removed); "df" is used only for the leakage comparison
