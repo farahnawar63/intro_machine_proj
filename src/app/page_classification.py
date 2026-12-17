@@ -116,7 +116,7 @@ def _tab_pca_lda() -> None:
         c2.image(str(cmp_img), caption="Original vs. PCA Comparison", use_container_width=True)
 
 
-def _tab_predict() -> None:
+def _tab_predict()-> None:
     st.subheader("Predict Cancellation for a Single Booking Sample")
     st.caption("Enter one booking below (no CSV upload required). Calls `predict_cancel(booking)` using the saved pipeline.")
 
@@ -187,7 +187,7 @@ def _tab_predict() -> None:
             st.success(f"**Prediction: Likely to Honor Booking (`IsCanceled = 0`)** — Cancellation Probability: **{prob:.1%}**")
 
 
-def render() -> None:
+def render()-> None:
     st.header("❌ Task B — Booking Cancellation Classification (`IsCanceled`)")
     st.caption("City Hotel (`H2.csv`) · 5-Fold Stratified Cross-Validation · Booking-Time Features")
 
