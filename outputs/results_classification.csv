@@ -2,10 +2,10 @@ model,stage,params,cv_accuracy,cv_precision,cv_recall,cv_f1,cv_f1_not_canceled,c
 random_forest,tuned,"{""n_estimators"": 400, ""max_depth"": 24, ""min_samples_leaf"": 4, ""max_features"": ""sqrt"", ""class_weight"": ""balanced""}",0.7783,0.617,0.6849,0.6492,0.838,0.8265,3.2,19.36,42114,10651
 xgboost,tuned,"{""n_estimators"": 150, ""max_depth"": 10, ""learning_rate"": 0.04968680287549252, ""subsample"": 0.6570257196869731, ""colsample_bytree"": 0.9229007107058621, ""min_child_weight"": 3, ""scale_pos_weight"": 2.33}",0.7742,0.6076,0.6938,0.6479,0.8338,0.8283,1.6,9.88,42114,10651
 xgboost_df,tuned,"{""n_estimators"": 200, ""max_depth"": 9, ""learning_rate"": 0.06684533606594398, ""subsample"": 0.8008959972290307, ""colsample_bytree"": 0.71041395047279, ""min_child_weight"": 4, ""scale_pos_weight"": 2.33}",0.7938,0.6327,0.7418,0.6829,0.8472,0.8633,2.1,12.52,42114,10651
-random_forest,baseline,defaults,0.7907,0.6985,0.5295,0.6024,0.858,0.8123,1.5,9.57,42114,10651
 xgboost_df,baseline,defaults,0.8132,0.7381,0.583,0.6514,0.8724,0.8584,1.25,7.91,42114,10651
-xgboost,baseline,defaults,0.7953,0.7086,0.537,0.611,0.8611,0.8242,1.09,7.02,42114,10651
 logistic_regression_df,baseline,defaults,0.7887,0.708,0.501,0.5867,0.8581,0.8047,1.24,7.78,42114,10651
 logistic_regression_df2,baseline,defaults,0.7744,0.693,0.4423,0.5399,0.8505,0.7713,1.1,6.99,42114,10651
 logistic_regression_df,tuned,"{""C"": 98.33519602473272, ""fit_intercept"": true, ""solver"": ""saga"", ""max_iter"": 4000, ""class_weight"": ""balanced"", ""tol"": 1.1359584107254314e-05}",0.7197,0.5225,0.7406,0.6127,0.7804,0.8056,57.55,289.27,42114,10651
 logistic_regression_df2,tuned,"{""C"": 0.02882990523941536, ""fit_intercept"": false, ""solver"": ""lbfgs"", ""max_iter"": 5000, ""class_weight"": ""balanced"", ""tol"": 1.3265782580017833e-05}",0.7063,0.5069,0.6999,0.588,0.7719,0.7706,1.1,7.0,42114,10651
+random_forest,baseline,defaults,0.7907,0.6985,0.5295,0.6024,0.858,0.8123,1.82,11.84,42114,10651
+xgboost,baseline,defaults,0.7953,0.7086,0.537,0.611,0.8611,0.8242,2.04,12.94,42114,10651

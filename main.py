@@ -1,9 +1,4 @@
-"""Project command-line entry point.
 
-    python main.py cluster --algorithm kmeans [--stage baseline|optimized|both]
-
-Other subcommands are added by their owners as sibling subparsers in ``build_parser``.
-"""
 from __future__ import annotations
 
 import argparse
@@ -23,12 +18,6 @@ def load_config(path: str | Path = "config.yaml") -> dict:
         return yaml.safe_load(fh) or {}
 
 
-# --------------------------------------------------------------------------- #
-# Clustering (owner: Omar)
-# --------------------------------------------------------------------------- #
-# algorithm -> stage -> "module:function". Every stage function has the signature
-# fn(X, cfg, features_used=...) -> {"model", "labels" (one per row of X), "row", ...}.
-# Adding an algorithm/stage = adding an entry here; modules are imported lazily.
 CLUSTER_DISPATCH: dict[str, dict[str, str]] = {
     "kmeans": {
         "baseline": "src.clustering.kmeans_model:run_kmeans_baseline",
@@ -151,10 +140,7 @@ def run_regression_train(args: argparse.Namespace) -> int:
     return 0
 
 
-# --------------------------------------------------------------------------- #
-# Classification (owner: Habiba; predict_cancel: Farah)
-# --------------------------------------------------------------------------- #
-# model name -> module with build_model(params), search_space(trial), SEARCH_SPACE_DESC
+
 CLASSIFICATION_MODELS = {
     "random_forest": "src.classification.random_forest",
     "xgboost": "src.classification.xgb_classifier",
@@ -184,7 +170,6 @@ def run_classification_train(args: argparse.Namespace) -> int:
 
 
 def run_classification_tune(args: argparse.Namespace) -> int:
-    """Optuna tuning (CV F1, train data only) for each model."""
     from src.classification.experiment import log_result, tune_optuna
 
     X_train, X_test, y_train, _ = _classification_data()
