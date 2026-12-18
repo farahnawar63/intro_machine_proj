@@ -1,6 +1,6 @@
 """Random Forest classifier for IsCanceled (owner: Habiba).
 
-build_model(params=None) -> Pipeline (Farah's preprocessing + RandomForestClassifier)
+build_model(params=None, version="df2") -> Pipeline (Farah's preprocessing + RandomForestClassifier)
 search_space(trial)      -> hyperparameters Optuna tries during tuning
 """
 from sklearn.ensemble import RandomForestClassifier
@@ -9,12 +9,12 @@ from sklearn.pipeline import Pipeline
 from src.preprocessing.classification_preprocessing import build_preprocessor
 
 NAME = "random_forest"
-VERSION = "df2"   # clean feature set (leakage columns removed)
+VERSION = "df2"   # clean feature set (leakage columns removed); "df" is used only for the leakage comparison
 KIND = "tree"     # trees: label encoding, no scaling
 SEED = 42
 
 
-def build_model(params=None):
+def build_model(params=None, version=VERSION):
     """Preprocessing + Random Forest in one Pipeline.
 
     params=None -> baseline: scikit-learn defaults (only the seed and n_jobs are set).
@@ -23,7 +23,7 @@ def build_model(params=None):
     params = params or {}
     model = RandomForestClassifier(random_state=SEED, n_jobs=-1, **params)
     return Pipeline([
-        ("prep", build_preprocessor(VERSION, KIND)),
+        ("prep", build_preprocessor(version, KIND)),
         ("model", model),
     ])
 
