@@ -1,24 +1,20 @@
-"""Random Forest classifier for IsCanceled (owner: Habiba).
+"""Random Forest classifier for IsCanceled (Part: Habiba)
 
-build_model(params=None, version="df2") -> Pipeline (Farah's preprocessing + RandomForestClassifier)
-search_space(trial)      -> hyperparameters Optuna tries during tuning
+build_model() > Pipeline (preprocessing + RandomForestClassifier)
+search_space() > hyperparameters Optuna tries during tuning
 """
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
-
 from src.preprocessing.classification_preprocessing import build_preprocessor
 
 NAME = "random_forest"
-VERSION = "df2"   # clean feature set (leakage columns removed); "df" is used only for the leakage comparison
-KIND = "tree"     # trees: label encoding, no scaling
+VERSION = "df2"   # clean feature set 
+KIND = "tree"     # trees: ordinal encoding, no scaling
 SEED = 42
 
-
 def build_model(params=None, version=VERSION):
-    """Preprocessing + Random Forest in one Pipeline.
-
-    params=None -> baseline: scikit-learn defaults (only the seed and n_jobs are set).
-    params=dict -> tuned: the best values found by Optuna.
+    """Preprocessing + Random Forest in one Pipeline
+    params=None > baseline , params=dict > tuned 
     """
     params = params or {}
     model = RandomForestClassifier(random_state=SEED, n_jobs=-1, **params)
@@ -39,7 +35,7 @@ def search_space(trial):
     }
 
 
-# Readable copy of the search space for the results CSV and the report
+# Readable copy of the search space, saved in random_forest_tuning.json 
 SEARCH_SPACE_DESC = {
     "n_estimators": "int 100-500, step 50",
     "max_depth": "int 5-30",
