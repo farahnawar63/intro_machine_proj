@@ -32,14 +32,14 @@ project/
 │   ├── H2.csv
 │   └── sample_booking.json              # Single-booking JSON for CLI inference testing
 ├── notebooks/
-│   ├── ml_pre.ipynb
-│   └── classification_rf_xgb.ipynb
+│   └── ml_pre.ipynb
 ├── src/
 │   ├── preprocessing/
 │   │   ├── clean.py
 │   │   ├── regression_pipeline.py
 │   │   ├── clustering_preprocessing.py
-│   │   └── Classification_v2.ipynb
+│   │   ├── classification_preprocessing.py   # Classification cleaning + df / df2 pipelines
+│   │   └── Classification_v4.4.ipynb
 │   ├── features/
 │   │   └── clustering_features.py
 │   ├── regression/
@@ -47,8 +47,9 @@ project/
 │   │   ├── ridge_tuning.py, random_forest_tuning.py, xgboost_tuning.py
 │   │   └── train_final.py, training_times.py, leakage_check.py
 │   ├── classification/
-│   │   ├── Logistic_Regression.ipynb
-│   │   └── experiment.py, pca.py, random_forest.py, xgb_classifier.py, select_and_save.py
+│   │   ├── classification_rf_xgb.ipynb, classification_lr.ipynb
+│   │   ├── experiment.py, random_forest.py, xgb_classifier.py, pca.py, select_and_save.py
+│   │   └── logistic_regression.py, lda.py
 │   ├── clustering/
 │   │   ├── kmeans_model.py, gmm_model.py, agglomerative_model.py, hdbscan_model.py
 │   │   └── plots.py, compare.py
@@ -58,13 +59,14 @@ project/
 │   ├── evaluation/
 │   │   └── clustering_metrics.py
 │   ├── inference/
-│   │   └── predict.py                   # predict_adr(booking)
+│   │   ├── predict.py                   # predict_adr(booking)
+│   │   └── predict_classification.py    # predict_cancel(booking)
 │   └── app/
 │       ├── page_dataset.py
 │       ├── page_regression.py
 │       ├── page_classification.py
 │       └── page_clustering.py
-├── artifacts/                           # Local .joblib models & preprocessors (gitignored)
+├── artifacts/                           # .joblib models (classification_best.joblib is committed for the app)
 ├── outputs/
 │   ├── eda/
 │   ├── regression/
