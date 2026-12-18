@@ -1,52 +1,37 @@
-"""Final model selection, ONE test-set evaluation, and saving the deployed pipeline (owner: Habiba).
-
-    from src.classification.select_and_save import select_best, final_test
-    choice = select_best(n_train=len(X_train))      # uses CV results only
-    report = final_test(choice, X_train, y_train, X_test, y_test)
-
+"""Final model selection, ONE test-set evaluation, and saving the final pipeline (part: Habiba)
 Selection rule (CV only, the test set is not looked at):
-    1. Highest cross-validated F1 among the tuned models.
-    2. Models within TIE_MARGIN of the best F1 are treated as tied
-       (the difference is smaller than normal fold-to-fold variation);
-       the tie is broken by the higher cross-validated ROC-AUC.
-
-The test set is used exactly once, in final_test(), on the selected model.
+    1. Highest CV F1 among the tuned df2 models
+    2. Models within TIE_MARGIN of the best F1 are tied; the tie is broken by higher CV ROC-AUC
+The test set is used exactly once, in final_test(), on the selected model
 """
 from __future__ import annotations
-
 import importlib
 import json
 from pathlib import Path
-
 import joblib
 import pandas as pd
 from sklearn.metrics import (ConfusionMatrixDisplay, PrecisionRecallDisplay, RocCurveDisplay,
                              accuracy_score, average_precision_score, confusion_matrix,
                              f1_score, precision_score, recall_score, roc_auc_score)
-
 from src.classification.experiment import RESULTS_CSV, ROOT
 
 TIE_MARGIN = 0.005
 OUT_DIR = ROOT / "outputs" / "classification"
 ARTIFACT = ROOT / "artifacts" / "classification_best.joblib"
 
-# model name in the results CSV -> module that has build_model(params)
+# model name in the results CSV -> the file that has its build_model
 MODEL_MODULES = {
     "random_forest": "src.classification.random_forest",
     "xgboost": "src.classification.xgb_classifier",
-    "logistic_regression_df2": "src.classification.logistic_regression",   # Farah
+    "logistic_regression_df2": "src.classification.logistic_regression",  
     }
 
-
 def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
-    """Pick the deployed model from the tuned rows of the results CSV (CV scores only).
-
-    n_train: keep only rows produced on the current training set, so results from
-    an older preprocessing / split are not compared with the current ones.
+    """Pick the final model from the tuned rows of the results CSV 
+    n_train: keep only rows made on the current training set
     """
     table = pd.read_csv(path)
-    # only deployable models: the clean (df2) versions listed in MODEL_MODULES;
-    # comparison runs such as "xgboost_df" (leaky feature set) are never selected
+    # only the tuned df2 models in MODEL_MODULES
     tuned = table[(table["stage"] == "tuned") & table["model"].isin(MODEL_MODULES)]
     if n_train is not None:
         tuned = tuned[tuned["n_train"] == n_train]
@@ -72,7 +57,7 @@ def select_best(n_train=None, path: Path = RESULTS_CSV) -> dict:
 
 
 def final_test(choice: dict, X_train, y_train, X_test, y_test) -> dict:
-    """Fit the selected model on the full training set, evaluate ONCE on the test set, save it."""
+    """Fit the selected model on the full training set, evaluate ONCE on the test set, save it"""
     module = importlib.import_module(MODEL_MODULES[choice["model"]])
     pipe = module.build_model(choice["params"]).fit(X_train, y_train)
 
@@ -91,7 +76,6 @@ def final_test(choice: dict, X_train, y_train, X_test, y_test) -> dict:
     }
     test = {k: (round(float(v), 4) if not isinstance(v, dict) else v) for k, v in test.items()}
 
-    # Save the fitted pipeline (preprocessing + model) for the CLI and the app
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(pipe, ARTIFACT)
 
@@ -103,7 +87,6 @@ def final_test(choice: dict, X_train, y_train, X_test, y_test) -> dict:
 
     _plots(pipe, X_test, y_test, choice["model"])
     return report
-
 
 def _plots(pipe, X_test, y_test, name):
     import matplotlib.pyplot as plt
