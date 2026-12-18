@@ -87,3 +87,7 @@ def evaluate_cv_model(name, model, X_train, y_train, cv):
         "RMSE": -results["test_RMSE"].mean(),
         "R2": results["test_R2"].mean()
     }
+
+    # The preprocessing must be inside the pipeline,
+    # so that each fold learns its preprocessing parameters from its training portion only.
+    #to avoid data leakage.
