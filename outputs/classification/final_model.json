@@ -39,18 +39,18 @@
   ],
   "rule": "highest CV F1; models within 0.005 F1 of the best are tied and the tie is broken by higher CV ROC-AUC",
   "test": {
-    "accuracy": 0.7756,
-    "precision": 0.6069,
-    "recall": 0.7017,
-    "f1": 0.6509,
-    "f1_not_canceled": 0.8347,
-    "roc_auc": 0.8343,
-    "pr_auc": 0.7216,
+    "accuracy": 0.7738,
+    "precision": 0.6033,
+    "recall": 0.7046,
+    "f1": 0.65,
+    "f1_not_canceled": 0.8329,
+    "roc_auc": 0.8339,
+    "pr_auc": 0.7217,
     "confusion_matrix": {
-      "TN": 6033,
-      "FP": 1443,
-      "FN": 947,
-      "TP": 2228
+      "TN": 6005,
+      "FP": 1471,
+      "FN": 938,
+      "TP": 2237
     }
   },
   "n_train": 42114,
