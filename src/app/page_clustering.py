@@ -32,6 +32,15 @@ ALGO_LABELS = {
     "hdbscan": "HDBSCAN (Bonus Density-Based)",
 }
 
+# Post-hoc analyst interpretations for the 5 optimized K-Means (k=5) segments
+KMEANS_SEGMENT_NAMES = {
+    0: "Offline Tour / Party Packages",
+    1: "Extended Online Leisure Couples",
+    2: "Last-Minute Short Stays",
+    3: "Non-Refundable Advance Groups",
+    4: "High-Spending Families / Multi-Guest",
+}
+
 
 @st.cache_data
 def _read_csv(path: Path) -> pd.DataFrame | None:
@@ -117,6 +126,9 @@ def _tab_profiles_pca() -> None:
 
     prof_df = _read_csv(CLUST_OUT / algo / f"cluster_profiles_{algo}_{stage}.csv")
     if prof_df is not None:
+        if algo == "kmeans" and stage == "optimized" and "cluster" in prof_df.columns:
+            prof_df = prof_df.copy()
+            prof_df.insert(1, "segment_name", prof_df["cluster"].map(KMEANS_SEGMENT_NAMES))
         st.dataframe(prof_df.round(3), hide_index=True, use_container_width=True)
     else:
         st.warning(f"Profile CSV not found for `{algo}_{stage}`.")
@@ -231,12 +243,16 @@ def _tab_live_segmenter() -> None:
         if cluster_id == -1:
             st.warning(f"**{ALGO_LABELS[algo]}** assigned this booking to **Noise / Outlier (`-1`)**.")
         else:
-            st.success(f"**{ALGO_LABELS[algo]}** → Assigned Segment: **Cluster {cluster_id}**")
+            seg_label = KMEANS_SEGMENT_NAMES.get(cluster_id) if algo == "kmeans" else None
+            suffix = f" — {seg_label}" if seg_label else ""
+            st.success(f"**{ALGO_LABELS[algo]}** → Assigned Segment: **Cluster {cluster_id}{suffix}**")
 
         prof = _read_csv(CLUST_OUT / algo / f"cluster_profiles_{algo}_optimized.csv")
         if prof is not None and "cluster" in prof.columns:
-            match = prof[prof["cluster"] == cluster_id]
+            match = prof[prof["cluster"] == cluster_id].copy()
             if not match.empty:
+                if algo == "kmeans":
+                    match.insert(1, "segment_name", match["cluster"].map(KMEANS_SEGMENT_NAMES))
                 st.markdown("**Typical Profile of This Segment:**")
                 st.dataframe(match.round(2), hide_index=True, use_container_width=True)
 
